@@ -37,6 +37,11 @@ jobs:
           mkdir -p ../build
           cp $out/app-arm64-v8a-release.apk ../build/IBRA-TUBE-arm64.apk
           cp $out/app-armeabi-v7a-release.apk ../build/IBRA-TUBE-armv7.apk
+          mkdir -p ../test && cp $out/app-x86_64-release.apk ../test/test-x86_64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apk
+          path: test/*
       - uses: actions/upload-artifact@v4
         with:
           name: ibra-tube-apk
@@ -63,3 +68,60 @@ jobs:
             موقع البرامج: https://ibraprogram.netlify.app/
             تيليجرام: https://t.me/ibraprogram
             تيك توك: ibraprogram
+
+  check:
+    name: Car screen check (emulator 1024x600)
+    if: github.ref == 'refs/heads/dev'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Test files
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p media
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 20 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "media/رحلة البصرة.mp4"
+          ffmpeg -loglevel error -f lavfi -i smptebars=size=640x360:rate=25 -t 15 -c:v libx264 -pix_fmt yuv420p "media/Trip 2.mp4"
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=330 -t 30 -c:a libmp3lame "media/اغنية 1.mp3"
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=550 -t 30 -c:a libmp3lame "media/Song 2.mp3"
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          script: |
+            mkdir -p shots
+            adb shell wm size 1024x600 ; adb shell wm density 160
+            adb shell mkdir -p /sdcard/Movies/Trips /sdcard/Music/Songs
+            adb push media/*.mp4 /sdcard/Movies/Trips/ ; adb push media/*.mp3 /sdcard/Music/Songs/
+            adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done' ; sleep 5
+            adb install -g apk/test-x86_64.apk
+            adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 12
+            adb exec-out screencap -p > shots/1-videos-all.png
+            adb shell input tap 512 330 ; sleep 4 ; adb exec-out screencap -p > shots/2-videos-folder.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
+            adb shell input tap 300 300 ; sleep 3 ; adb shell input tap 300 300 ; sleep 5 ; adb exec-out screencap -p > shots/4-audio-playing.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 3 ; adb shell input tap 300 300 ; sleep 3 ; adb shell input tap 160 300 ; sleep 6 ; adb exec-out screencap -p > shots/5-video-player.png
+            adb shell input tap 500 300 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
+            adb shell input keyevent KEYCODE_BACK ; sleep 2
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings ; sleep 3 ; adb exec-out screencap -p > shots/8-settings.png
+            adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
+      - name: Save the screenshots
+        if: always()
+        run: |
+          cd shots 2>/dev/null || exit 0
+          git init -q -b shots && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "screenshots ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
