@@ -115,12 +115,12 @@ class MainActivity : Activity() {
         listOf("🎬" to L.t("فيديوهات", "Videos"), "🎵" to L.t("صوتيات", "Audio"), "📻" to L.t("راديو", "Radio"), "▶" to "YouTube", "⬇" to L.t("المحمّل", "Downloader"),
             "📁" to L.t("ملفاتي", "My files"), "⚙" to L.t("الإعدادات", "Settings")).forEachIndexed { i, (icon, name) ->
             val b = TextView(this).apply {
-                text = "$icon $name"; gravity = Gravity.CENTER; textSize = 18f; maxLines = 1
-                setPadding(dp(6), dp(14), dp(6), dp(14))
+                text = "$icon\n$name"; gravity = Gravity.CENTER; textSize = 17f; maxLines = 2; setLineSpacing(0f, 0.95f)
+                setPadding(dp(2), dp(6), dp(2), dp(6))
                 isClickable = true; setOnClickListener { show(i) }
             }
             tabs += b
-            nav.addView(b, LinearLayout.LayoutParams(0, dp(66), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+            nav.addView(b, LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
         }
         root.addView(nav, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))

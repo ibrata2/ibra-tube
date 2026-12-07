@@ -99,9 +99,11 @@ jobs:
           api-level: 30
           arch: x86_64
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin 1024x600
           script: |
             mkdir -p shots
-            adb shell wm size 1024x600 ; adb shell wm density 160
+            adb root ; sleep 3 ; adb shell "setprop persist.sys.locale ar-IQ; stop; start" ; sleep 20 ; adb wait-for-device ; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done ; sleep 10
+            adb shell wm density 160 ; adb shell settings put system user_rotation 1
             adb shell mkdir -p /sdcard/Movies/Trips /sdcard/Music/Songs
             adb push media/*.mp4 /sdcard/Movies/Trips/ ; adb push media/*.mp3 /sdcard/Music/Songs/
             adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done' ; sleep 5

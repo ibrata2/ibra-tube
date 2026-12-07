@@ -42,7 +42,7 @@ object Local {
         val folder: String = "",
     ) {
         val playUri: Uri get() = uri ?: Uri.fromFile(file!!)
-        val key: String get() = playUri.toString()
+        val key: String get() = uri?.toString() ?: file?.absolutePath ?: ("bucket:" + (bucket ?: name))
     }
 
     /** The head unit's memory, then every flash drive, SD card or disk that is plugged in. */
