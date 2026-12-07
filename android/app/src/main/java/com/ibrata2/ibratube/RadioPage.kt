@@ -55,7 +55,7 @@ class RadioPage(private val a: Activity) {
 
         // left: the big FM / AM buttons
         val left = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        left.addView(text("📻", 64f, ink).apply { gravity = Gravity.CENTER })
+        left.addView(ImageView(a).apply { setImageResource(R.drawable.ic_radio) }, LinearLayout.LayoutParams(dp(120), dp(120)))
         left.addView(text(L.t("راديو السيارة", "Car radio"), 28f, ink, true).apply { gravity = Gravity.CENTER })
         left.addView(text(L.t("FM و AM — بدون إنترنت", "FM and AM — no internet"), 17f, muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(18)) })
         val bands = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }

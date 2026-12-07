@@ -138,12 +138,18 @@ class LocalPage(private val a: Activity, private val kind: String) {
 
     private fun paintDrives() {
         driveRow.removeAllViews()
-        fun chip(label: String, on: Boolean, click: () -> Unit) = driveRow.addView(
-            button(label, if (on) red else card, if (on) Color.WHITE else ink, 19f, click),
+        fun chip(label: String, icon: Int?, on: Boolean, click: () -> Unit) = driveRow.addView(
+            button(label, if (on) red else card, if (on) Color.WHITE else ink, 19f, click).apply {
+                if (icon != null) {
+                    val d = a.getDrawable(icon)!!.apply { setBounds(0, 0, dp(42), dp(42)) }
+                    setCompoundDrawablesRelative(d, null, null, null); compoundDrawablePadding = dp(10)
+                    setPadding(dp(12), dp(6), dp(22), dp(6))
+                }
+            },
             LinearLayout.LayoutParams(WRAP_CONTENT, dp(64)).apply { marginEnd = dp(10) })
-        chip(if (video) L.t("⭐  كل الفيديوهات", "⭐  All videos") else L.t("⭐  كل الصوتيات", "⭐  All audio"), drive == -1) { pick(-1) }
-        drives.forEachIndexed { i, d -> chip("${d.icon}  ${d.name}", drive == i) { pick(i) } }
-        chip("🔄", false) { reload() }
+        chip(if (video) L.t("كل الفيديوهات", "All videos") else L.t("كل الصوتيات", "All audio"), R.drawable.ic_files, drive == -1) { pick(-1) }
+        drives.forEachIndexed { i, d -> chip(d.name, if (d.icon == "📱") R.drawable.ic_memory else R.drawable.ic_usb, drive == i) { pick(i) } }
+        chip("🔄", null, false) { reload() }
     }
 
     private fun pick(i: Int) {

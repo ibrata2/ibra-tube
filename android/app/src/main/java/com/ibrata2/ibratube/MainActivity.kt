@@ -111,16 +111,19 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Color.parseColor("#141418"))
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        nav.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginEnd = dp(8) })
-        listOf("🎬" to L.t("فيديوهات", "Videos"), "🎵" to L.t("صوتيات", "Audio"), "📻" to L.t("راديو", "Radio"), "▶" to "YouTube", "⬇" to L.t("المحمّل", "Downloader"),
-            "📁" to L.t("ملفاتي", "My files"), "⚙" to L.t("الإعدادات", "Settings")).forEachIndexed { i, (icon, name) ->
+        nav.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(70), dp(70)).apply { marginEnd = dp(8) })
+        listOf(R.drawable.ic_videos to L.t("فيديوهات", "Videos"), R.drawable.ic_audio to L.t("صوتيات", "Audio"), R.drawable.ic_radio to L.t("راديو", "Radio"),
+            R.drawable.ic_youtube to "YouTube", R.drawable.ic_download to L.t("المحمّل", "Downloader"),
+            R.drawable.ic_files to L.t("ملفاتي", "My files"), R.drawable.ic_settings to L.t("الإعدادات", "Settings")).forEachIndexed { i, (icon, name) ->
             val b = TextView(this).apply {
-                text = "$icon\n$name"; gravity = Gravity.CENTER; textSize = 17f; maxLines = 2; setLineSpacing(0f, 0.95f)
-                setPadding(dp(2), dp(6), dp(2), dp(6))
+                text = name; gravity = Gravity.CENTER; textSize = 16f; maxLines = 1
+                val d = getDrawable(icon)!!.apply { setBounds(0, 0, dp(46), dp(46)) }
+                setCompoundDrawables(null, d, null, null); compoundDrawablePadding = dp(2)
+                setPadding(dp(2), dp(6), dp(2), dp(4))
                 isClickable = true; setOnClickListener { show(i) }
             }
             tabs += b
-            nav.addView(b, LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+            nav.addView(b, LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
         }
         root.addView(nav, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
