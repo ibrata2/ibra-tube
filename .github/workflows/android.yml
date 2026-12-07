@@ -109,13 +109,12 @@ jobs:
             adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done' ; sleep 5
             adb install -g apk/test-x86_64.apk
             adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 12
-            adb exec-out screencap -p > shots/1-videos-all.png
-            adb shell input tap 512 330 ; sleep 4 ; adb exec-out screencap -p > shots/2-videos-folder.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 12 ; adb exec-out screencap -p > shots/1-videos-all.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips ; sleep 5 ; adb exec-out screencap -p > shots/2-videos-folder.png
             adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
-            adb shell input tap 300 300 ; sleep 3 ; adb shell input tap 300 300 ; sleep 5 ; adb exec-out screencap -p > shots/4-audio-playing.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 3 ; adb shell input tap 300 300 ; sleep 3 ; adb shell input tap 160 300 ; sleep 6 ; adb exec-out screencap -p > shots/5-video-player.png
-            adb shell input tap 500 300 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio --es folder /storage/emulated/0/Music/Songs --ei play 0 ; sleep 6 ; adb exec-out screencap -p > shots/4-audio-playing.png
+            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips --ei play 0 ; sleep 7 ; adb exec-out screencap -p > shots/5-video-player.png
+            adb shell input tap 512 160 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
             adb shell input keyevent KEYCODE_BACK ; sleep 2
             adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
             adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube ; sleep 15 ; adb exec-out screencap -p > shots/7b-youtube.png

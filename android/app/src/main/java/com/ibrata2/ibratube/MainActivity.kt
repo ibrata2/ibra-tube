@@ -399,6 +399,10 @@ class MainActivity : Activity() {
     /** A link shared from another app (YouTube "Share", the browser…) or opened from the test tools. */
     private fun handle(intent: Intent?) {
         if (intent == null) return
+        intent.getStringExtra("folder")?.let { f ->
+            val page = if (intent.getStringExtra("tab") == "audio") audio else videos
+            page.openFolder(java.io.File(f), intent.getIntExtra("play", -1))
+        }
         when (intent.getStringExtra("tab")) { "videos" -> show(0); "audio" -> show(1); "radio" -> show(2); "youtube" -> show(YT); "downloader" -> show(4); "files" -> show(FILES); "settings" -> show(6) }
         val shared = intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.dataString ?: return
         val url = Regex("https?://\\S+").find(shared)?.value ?: return

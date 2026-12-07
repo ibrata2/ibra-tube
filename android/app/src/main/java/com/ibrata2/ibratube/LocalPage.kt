@@ -50,6 +50,8 @@ class LocalPage(private val a: Activity, private val kind: String) {
     private var items: List<Local.Item> = emptyList()
     private var loading = 0
     private var visible = false
+    private var pendingFolder: File? = null
+    private var pendingPlay = -1
 
     private val driveRow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val pathText = text("", 18f, ink, true)
@@ -129,8 +131,7 @@ class LocalPage(private val a: Activity, private val kind: String) {
                 drives = d
                 drive = if (was == null) -1 else d.indexOfFirst { it.dir == was }
                 if (drive < 0 && was != null) { path.clear() }
-                paintDrives()
-                load()
+                pendingFolder?.let { goTo(it) } ?: run { paintDrives(); load() }
             }
         }
     }
@@ -148,6 +149,25 @@ class LocalPage(private val a: Activity, private val kind: String) {
     private fun pick(i: Int) {
         drive = i; path.clear(); bucket = null
         drives.getOrNull(i)?.dir?.let { path.add(it) }
+        paintDrives(); load()
+    }
+
+    /** Opens a folder on a drive (and plays one of its files) — used by the test tools. */
+    fun openFolder(dir: File, play: Int) {
+        pendingFolder = dir; pendingPlay = play
+        if (drives.isNotEmpty()) goTo(dir)
+    }
+
+    private fun goTo(dir: File) {
+        pendingFolder = null
+        val target = dir.absolutePath
+        val i = drives.indexOfFirst { d -> d.dir != null && target.startsWith(d.dir.absolutePath) }
+        if (i < 0) { paintDrives(); load(); return }
+        drive = i; bucket = null; path.clear()
+        var f: File? = dir
+        val chain = ArrayList<File>()
+        while (f != null && f.absolutePath.length >= drives[i].dir!!.absolutePath.length) { chain.add(0, f); f = f.parentFile }
+        path.addAll(chain)
         paintDrives(); load()
     }
 
@@ -195,6 +215,11 @@ class LocalPage(private val a: Activity, private val kind: String) {
                 ).joinToString(" · ")
                 adapter.notifyDataSetChanged()
                 grid.setSelection(0)
+                if (pendingPlay >= 0) {
+                    val files = items.filter { !it.isDir }
+                    val i = pendingPlay; pendingPlay = -1
+                    files.getOrNull(i)?.let { open(items.indexOf(it)) }
+                }
             }
         }
     }
