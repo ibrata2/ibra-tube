@@ -67,8 +67,9 @@ class MainActivity : Activity() {
     private lateinit var listRight: LinearLayout
     private lateinit var videos: LocalPage
     private lateinit var audio: LocalPage
-    private val YT = 2
-    private val FILES = 4
+    private lateinit var radio: RadioPage
+    private val YT = 3
+    private val FILES = 5
     private val drivesChanged = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) { videos.reload(); audio.reload() }
     }
@@ -97,6 +98,8 @@ class MainActivity : Activity() {
         audio = LocalPage(this, Local.AUDIO)
         pages += videos.view
         pages += audio.view
+        radio = RadioPage(this)
+        pages += radio.view
         pages += youtubePage()
         pages += downloaderPage()
         pages += filesPage()
@@ -109,10 +112,10 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         nav.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginEnd = dp(8) })
-        listOf("🎬" to L.t("فيديوهات", "Videos"), "🎵" to L.t("صوتيات", "Audio"), "▶" to "YouTube", "⬇" to L.t("المحمّل", "Downloader"),
+        listOf("🎬" to L.t("فيديوهات", "Videos"), "🎵" to L.t("صوتيات", "Audio"), "📻" to L.t("راديو", "Radio"), "▶" to "YouTube", "⬇" to L.t("المحمّل", "Downloader"),
             "📁" to L.t("ملفاتي", "My files"), "⚙" to L.t("الإعدادات", "Settings")).forEachIndexed { i, (icon, name) ->
             val b = TextView(this).apply {
-                text = "$icon  $name"; gravity = Gravity.CENTER; textSize = 20f; maxLines = 1
+                text = "$icon $name"; gravity = Gravity.CENTER; textSize = 18f; maxLines = 1
                 setPadding(dp(6), dp(14), dp(6), dp(14))
                 isClickable = true; setOnClickListener { show(i) }
             }
@@ -148,6 +151,7 @@ class MainActivity : Activity() {
         videos.shown(i == 0)
         audio.shown(i == 1)
         if (i == FILES) render()
+        if (i == 2) radio.paint()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -395,11 +399,11 @@ class MainActivity : Activity() {
     /** A link shared from another app (YouTube "Share", the browser…) or opened from the test tools. */
     private fun handle(intent: Intent?) {
         if (intent == null) return
-        when (intent.getStringExtra("tab")) { "videos" -> show(0); "audio" -> show(1); "youtube" -> show(YT); "downloader" -> show(3); "files" -> show(FILES); "settings" -> show(5) }
+        when (intent.getStringExtra("tab")) { "videos" -> show(0); "audio" -> show(1); "radio" -> show(2); "youtube" -> show(YT); "downloader" -> show(4); "files" -> show(FILES); "settings" -> show(6) }
         val shared = intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.dataString ?: return
         val url = Regex("https?://\\S+").find(shared)?.value ?: return
         link.setText(url)
-        show(3)
+        show(4)
         intent.getStringExtra("mode")?.let { mode = it; paintModes() }
         if (intent.getBooleanExtra("start", false)) download()
     }
