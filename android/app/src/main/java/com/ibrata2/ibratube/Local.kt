@@ -104,6 +104,22 @@ object Local {
             .sortedBy { it.name.lowercase() }
     }
 
+    /** When the system hasn't indexed the files yet (a flash just plugged in): walk the drives and list every folder
+     * that has videos (or sounds) in it. */
+    fun scanFolders(drives: List<Drive>, kind: String): List<Item> {
+        val out = mutableListOf<Item>()
+        val start = System.currentTimeMillis()
+        fun walk(dir: File, depth: Int) {
+            if (depth > 7 || System.currentTimeMillis() - start > 15000) return
+            val files = dir.listFiles() ?: return
+            val n = files.count { it.isFile && isKind(it.name, kind) }
+            if (n > 0) out += Item(dir.name, true, file = dir, count = n, folder = dir.absolutePath)
+            files.filter { it.isDirectory && !it.name.startsWith(".") && it.name != "Android" }.forEach { walk(it, depth + 1) }
+        }
+        drives.forEach { d -> d.dir?.let { walk(it, 0) } }
+        return out.sortedBy { it.name.lowercase() }
+    }
+
     /** The files of one folder of the media index (or all of them when bucket is null). */
     fun everything(ctx: Context, kind: String, bucket: String?): List<Item> {
         val out = mutableListOf<Item>()

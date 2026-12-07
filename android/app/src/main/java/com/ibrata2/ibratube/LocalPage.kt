@@ -195,7 +195,7 @@ class LocalPage(private val a: Activity, private val kind: String) {
         if (!hasPermission()) { showNotice(false); items = emptyList(); adapter.notifyDataSetChanged(); countText.text = ""; return }
         pool.execute {
             val result: List<Local.Item>? = when {
-                drive == -1 && b == null -> Local.buckets(a, kind)
+                drive == -1 && b == null -> Local.buckets(a, kind).ifEmpty { Local.scanFolders(drives, kind) }
                 drive == -1 -> Local.everything(a, kind, b!!.bucket)
                 dir != null -> Local.list(dir, kind)
                 else -> emptyList()
@@ -227,6 +227,7 @@ class LocalPage(private val a: Activity, private val kind: String) {
     private fun open(pos: Int) {
         val item = items.getOrNull(pos) ?: return
         if (item.isDir) {
+            if (drive == -1 && item.file != null) { goTo(item.file); return }
             if (drive == -1) bucket = item else path.add(item.file!!)
             load(); return
         }
