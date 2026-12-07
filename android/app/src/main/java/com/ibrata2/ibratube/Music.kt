@@ -1,0 +1,245 @@
+package com.ibrata2.ibratube
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.MediaPlayer
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+
+/** The music player: plays a list of sound files from the memory or the flash, keeps going in the background,
+ * and answers the steering-wheel buttons (next, previous, play/pause). */
+object Music {
+    const val REPEAT_OFF = 0
+    const val REPEAT_ALL = 1
+    const val REPEAT_ONE = 2
+
+    var tracks: List<Local.Item> = emptyList(); private set
+    var index = 0; private set
+    var repeat = REPEAT_ALL
+    var shuffle = false
+    private var mp: MediaPlayer? = null
+    private var prepared = false
+    private var app: Context? = null
+    private var session: MediaSession? = null
+    private var focus: AudioFocusRequest? = null
+    private var errors = 0
+    private var resumeOnGain = false
+    private val main = Handler(Looper.getMainLooper())
+    private val listeners = mutableSetOf<() -> Unit>()
+
+    val current: Local.Item? get() = tracks.getOrNull(index)
+    val playing: Boolean get() = try { mp?.isPlaying == true } catch (_: Throwable) { false }
+    val position: Long get() = try { if (prepared) mp?.currentPosition?.toLong() ?: 0 else 0 } catch (_: Throwable) { 0 }
+    val duration: Long get() = try { if (prepared) mp?.duration?.toLong() ?: 0 else 0 } catch (_: Throwable) { 0 }
+
+    fun watch(l: () -> Unit) { listeners.add(l) }
+    fun unwatch(l: () -> Unit) { listeners.remove(l) }
+    private fun changed() {
+        main.post { listeners.toList().forEach { it() } }
+        updateSession()
+        app?.let { AudioService.refresh(it) }
+    }
+
+    fun start(ctx: Context, list: List<Local.Item>, i: Int) {
+        app = ctx.applicationContext
+        tracks = list; index = i.coerceIn(0, (list.size - 1).coerceAtLeast(0)); errors = 0
+        load(true)
+        AudioService.start(app!!)
+    }
+
+    private fun load(play: Boolean) {
+        val c = app ?: return
+        val t = current ?: return
+        try { mp?.release() } catch (_: Throwable) { }
+        prepared = false
+        mp = MediaPlayer().apply {
+            setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            setOnPreparedListener { prepared = true; errors = 0; if (play && takeFocus()) it.start(); changed() }
+            setOnCompletionListener { ended() }
+            setOnErrorListener { _, _, _ ->
+                prepared = false
+                errors++
+                if (errors < tracks.size.coerceAtMost(5)) main.postDelayed({ next() }, 300) else changed()
+                true
+            }
+            try {
+                setDataSource(c, t.playUri)
+                prepareAsync()
+            } catch (_: Throwable) {
+                errors++
+                if (errors < tracks.size.coerceAtMost(5)) main.postDelayed({ next() }, 300)
+            }
+        }
+        changed()
+    }
+
+    fun toggle() {
+        val p = mp ?: return
+        if (!prepared) return
+        if (p.isPlaying) p.pause() else if (takeFocus()) p.start()
+        changed()
+    }
+
+    fun pause() { try { if (mp?.isPlaying == true) mp?.pause() } catch (_: Throwable) { }; changed() }
+    fun play() { try { if (prepared && takeFocus()) mp?.start() } catch (_: Throwable) { }; changed() }
+
+    fun next() {
+        if (tracks.isEmpty()) return
+        index = when {
+            shuffle && tracks.size > 1 -> { var n: Int; do { n = tracks.indices.random() } while (n == index); n }
+            index + 1 < tracks.size -> index + 1
+            else -> 0
+        }
+        load(true)
+    }
+
+    fun prev() {
+        if (tracks.isEmpty()) return
+        if (position > 4000) { seek(0); return }
+        index = if (index > 0) index - 1 else tracks.size - 1
+        load(true)
+    }
+
+    fun seek(ms: Long) { try { if (prepared) mp?.seekTo(ms.toInt()) } catch (_: Throwable) { }; changed() }
+
+    fun cycleRepeat() { repeat = (repeat + 1) % 3; changed() }
+    fun toggleShuffle() { shuffle = !shuffle; changed() }
+
+    private fun ended() {
+        when {
+            repeat == REPEAT_ONE -> { seek(0); mp?.start() }
+            shuffle || index + 1 < tracks.size -> next()
+            repeat == REPEAT_ALL -> { index = 0; load(true) }
+            else -> changed()
+        }
+    }
+
+    fun stop() {
+        try { mp?.release() } catch (_: Throwable) { }
+        mp = null; prepared = false
+        focus?.let { f -> app?.getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(f) }
+        session?.isActive = false
+        changed()
+    }
+
+    // ---------- the car's sound: other apps (navigation, calls) take it for a moment ----------
+
+    private fun takeFocus(): Boolean {
+        val c = app ?: return true
+        val am = c.getSystemService(AudioManager::class.java)
+        val req = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setOnAudioFocusChangeListener { change ->
+                when (change) {
+                    AudioManager.AUDIOFOCUS_LOSS -> { resumeOnGain = false; pause() }
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { resumeOnGain = playing; pause() }
+                    AudioManager.AUDIOFOCUS_GAIN -> if (resumeOnGain) { resumeOnGain = false; play() }
+                }
+            }.build().also { focus = it }
+        ensureSession(c)
+        return am.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_FAILED
+    }
+
+    // ---------- steering-wheel and Bluetooth buttons ----------
+
+    fun session(ctx: Context): MediaSession = ensureSession(ctx.applicationContext)
+
+    private fun ensureSession(c: Context): MediaSession {
+        session?.let { return it }
+        val s = MediaSession(c, "IBRA TUBE")
+        s.setCallback(object : MediaSession.Callback() {
+            override fun onPlay() = play()
+            override fun onPause() = pause()
+            override fun onSkipToNext() = next()
+            override fun onSkipToPrevious() = prev()
+            override fun onSeekTo(pos: Long) = seek(pos)
+            override fun onStop() = stop()
+        })
+        s.isActive = true
+        session = s
+        return s
+    }
+
+    private fun updateSession() {
+        val s = session ?: return
+        val t = current
+        if (!s.isActive && mp != null) s.isActive = true
+        s.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_STOP)
+            .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, position, 1f)
+            .build())
+        if (t != null) s.setMetadata(MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, t.name.substringBeforeLast('.'))
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, t.folder)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, "IBRA TUBE")
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, duration)
+            .build())
+    }
+}
+
+/** Keeps the music going while another app (maps…) is on the screen; the notification has the buttons. */
+class AudioService : Service() {
+    companion object {
+        private var running = false
+        fun start(ctx: Context) {
+            try { ctx.startForegroundService(Intent(ctx, AudioService::class.java)) } catch (_: Throwable) { }
+        }
+        fun refresh(ctx: Context) {
+            if (running) try { ctx.getSystemService(android.app.NotificationManager::class.java).notify(3, build(ctx)) } catch (_: Throwable) { }
+        }
+
+        fun build(ctx: Context): Notification {
+            val t = Music.current
+            fun act(icon: Int, label: String, action: String, code: Int) = Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(ctx, icon), label,
+                PendingIntent.getService(ctx, code, Intent(ctx, AudioService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)).build()
+            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).putExtra("tab", "audio"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            return Notification.Builder(ctx, Engine.CHANNEL)
+                .setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle(t?.name?.substringBeforeLast('.') ?: "IBRA TUBE")
+                .setContentText(t?.folder ?: "")
+                .setContentIntent(open)
+                .addAction(act(android.R.drawable.ic_media_previous, L.t("السابق", "Previous"), "prev", 11))
+                .addAction(act(if (Music.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, L.t("تشغيل/إيقاف", "Play/Pause"), "toggle", 12))
+                .addAction(act(android.R.drawable.ic_media_next, L.t("التالي", "Next"), "next", 13))
+                .addAction(act(android.R.drawable.ic_menu_close_clear_cancel, L.t("إغلاق", "Close"), "stop", 14))
+                .setStyle(Notification.MediaStyle().setMediaSession(Music.session(ctx).sessionToken).setShowActionsInCompactView(0, 1, 2))
+                .setOngoing(true)
+                .build()
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        running = true
+        when (intent?.action) {
+            "prev" -> Music.prev()
+            "toggle" -> Music.toggle()
+            "next" -> Music.next()
+            "stop" -> {
+                Music.stop(); running = false
+                stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+        val n = build(this)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(3, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(3, n)
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() { running = false; super.onDestroy() }
+}
