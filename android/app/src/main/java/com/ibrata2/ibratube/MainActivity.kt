@@ -385,6 +385,19 @@ class MainActivity : Activity() {
             arrayOf(L.t("الملف التالي / السابق", "Next / previous file"), L.t("تقديم / ترجيع 10 ثواني", "Jump 10 seconds")), { Wheel.mode }) { Wheel.mode = it }
         item(L.t("إرجاع أزرار الدركسون للأصل", "Reset the steering wheel buttons"), { "" }) { Wheel.reset(); toast(L.t("تم", "Done")); recreate() }
 
+        section(L.t("للمطوّر", "Developer"))
+        item(L.t("تصدير ملفات الشاشة (للراديو والدركسون)", "Export the screen's files (radio and steering wheel)"), { "ZIP" }) { v ->
+            v.text = "…"
+            Thread {
+                val r = try { DevExport.run(this) { m -> runOnUiThread { v.text = m } }.let { L.t("تم ✓ انحفظ بالتنزيلات / IBRA TUBE / ", "Done ✓ saved in Downloads / IBRA TUBE / ") + it.name + "  (" + size(it.length()) + ")" } }
+                        catch (e: Throwable) { L.t("فشل: ", "Failed: ") + e.message }
+                runOnUiThread {
+                    v.text = "ZIP"
+                    AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(r).setPositiveButton("OK", null).show()
+                }
+            }.start()
+        }
+
         section("YouTube")
         choice(L.t("صفحة البداية", "Start page"), arrayOf("https://m.youtube.com/", "https://music.youtube.com/"), arrayOf("YouTube", "YouTube Music"),
             { Prefs.youtubeHome }) { Prefs.youtubeHome = it; youtube.home() }
