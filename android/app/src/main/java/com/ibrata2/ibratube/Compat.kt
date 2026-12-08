@@ -43,7 +43,7 @@ object Compat {
 
     fun notifications(ctx: Context) = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    fun granted(ctx: Context, perm: String) = SDK < 23 || ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
+    fun granted(ctx: Context, perm: String) = Build.VERSION.SDK_INT < 23 || ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED
 
     /** Before Android 10 there is no MediaStore "folder" — the file is copied straight into the public folder. */
     fun publish(ctx: Context, file: File, name: String, mime: String, publicDir: String, table: Uri): Uri {
