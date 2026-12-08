@@ -56,7 +56,8 @@ class VideoActivity : Activity() {
         }
     }
     private val hide = Runnable { controls.visibility = View.GONE; immersive() }
-    private val changed = { scaleBtn.text = if (Video.fill) "⤡" else "⤢"; if (Video.current == null) finish() }
+    private fun fillText() = if (Video.fill) L.t("الصورة كاملة", "Whole picture") else L.t("ملء الشاشة", "Fill the screen")
+    private val changed = { scaleBtn.text = fillText(); if (Video.current == null) finish() }
     private val error: (String) -> Unit = { m -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,11 +77,17 @@ class VideoActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(12))
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
-        top.addView(big("✕", 26f, Color.parseColor("#55FFFFFF")) { finish() }, LinearLayout.LayoutParams(dp(64), dp(64)))
+        // back to the small box of the page
+        top.addView(big("", 26f, Color.parseColor("#77000000")) { finish() }.also { FullIcon.on(it, false) }, LinearLayout.LayoutParams(dp(76), dp(76)))
         titleView = TextView(this).apply { textSize = 22f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; maxLines = 1; setPadding(dp(16), 0, dp(16), 0); textDirection = View.TEXT_DIRECTION_FIRST_STRONG }
         top.addView(titleView, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        scaleBtn = big(if (Video.fill) "⤡" else "⤢", 26f, Color.parseColor("#55FFFFFF")) { Video.toggleFill() }
-        top.addView(scaleBtn, LinearLayout.LayoutParams(dp(64), dp(64)))
+        // the picture: whole picture (bars) or filling the screen
+        scaleBtn = TextView(this).apply {
+            textSize = 18f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(30).toFloat(); setColor(Color.parseColor("#77000000")) }
+            setOnClickListener { Video.toggleFill(); showControls() }
+        }
+        top.addView(scaleBtn, LinearLayout.LayoutParams(WRAP_CONTENT, dp(60)))
         c.addView(top, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP))
 
         val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR }
@@ -112,10 +119,12 @@ class VideoActivity : Activity() {
         bottom.addView(now)
         bottom.addView(seek, LinearLayout.LayoutParams(0, dp(56), 1f))
         bottom.addView(total)
+        bottom.addView(big("", 24f, Color.parseColor("#77000000")) { finish() }.also { FullIcon.on(it, false) }, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(14) })
         c.addView(bottom, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         root.addView(c, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         setContentView(root)
 
+        scaleBtn.text = fillText()
         Video.attach(this, surface)
         Video.watch(changed)
         showControls()

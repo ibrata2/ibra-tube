@@ -184,11 +184,12 @@ class LocalPage(private val a: Activity, private val kind: String) {
         frame.addView(placeholder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // a tap on the picture: full screen
         frame.addView(View(a).apply { setOnClickListener { fullscreen() } }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        fillBtn = text("⛶", 24f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#88000000")) }
+        fillBtn = text("", 24f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#99000000")) }
             setOnClickListener { fullscreen() }
+            FullIcon.on(this, true)
         }
-        frame.addView(fillBtn, FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP or Gravity.END).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
+        frame.addView(fillBtn, FrameLayout.LayoutParams(dp(60), dp(60), Gravity.TOP or Gravity.END).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         p.addView(frame, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         title = text("", 17f, ink, true).apply { maxLines = 1; textDirection = View.TEXT_DIRECTION_FIRST_STRONG; setPadding(dp(6), dp(6), dp(6), 0) }
         p.addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -196,10 +197,11 @@ class LocalPage(private val a: Activity, private val kind: String) {
         p.addView(seekRow { Video.seek(it) })
         val keys = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         SkipIcon.on(ctl(keys, "", 24f, dark, 64) { Video.prev() }, false)
-        ctl(keys, "-10", 17f, dark, 58) { Video.skip(-10_000) }
-        playBtn = ctl(keys, "▶", 30f, red, 74) { if (Video.current == null) playAll() else Video.toggle() }
-        ctl(keys, "+10", 17f, dark, 58) { Video.skip(10_000) }
+        ctl(keys, "-10", 17f, dark, 54) { Video.skip(-10_000) }
+        playBtn = ctl(keys, "▶", 30f, red, 70) { if (Video.current == null) playAll() else Video.toggle() }
+        ctl(keys, "+10", 17f, dark, 54) { Video.skip(10_000) }
         SkipIcon.on(ctl(keys, "", 24f, dark, 64) { Video.next() }, true)
+        FullIcon.on(ctl(keys, "", 24f, dark, 64) { fullscreen() }, true)   // full screen
         p.addView(keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         Video.home = l   // VLC starts only with the first video (the app opens faster)
         return p

@@ -61,3 +61,35 @@ class PowerIcon : Drawable() {
     override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
+
+/** Full screen (four corners pointing out) / small screen (four corners pointing in), drawn by the app. */
+class FullIcon(private val expand: Boolean) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    override fun draw(c: Canvas) {
+        val b = bounds
+        val s = minOf(b.width(), b.height()) * 0.24f
+        val cx = b.exactCenterX(); val cy = b.exactCenterY()
+        val arm = s * 0.55f
+        paint.strokeWidth = s * 0.2f
+        for (sx in intArrayOf(-1, 1)) for (sy in intArrayOf(-1, 1)) {
+            // the corner point; its two arms point to the middle (full screen) or away from it (small)
+            val x = cx + sx * (if (expand) s else s * 0.35f)
+            val y = cy + sy * (if (expand) s else s * 0.35f)
+            val dx = if (expand) -sx * arm else sx * arm
+            val dy = if (expand) -sy * arm else sy * arm
+            val p = Path().apply { moveTo(x + dx, y); lineTo(x, y); lineTo(x, y + dy) }
+            c.drawPath(p, paint)
+        }
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
+    @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    companion object {
+        fun on(v: View, expand: Boolean) {
+            val bg = v.background
+            v.background = android.graphics.drawable.LayerDrawable(if (bg != null) arrayOf(bg, FullIcon(expand)) else arrayOf(FullIcon(expand)))
+            (v as? android.widget.TextView)?.text = ""
+        }
+    }
+}
