@@ -326,13 +326,17 @@ class LocalPage(private val a: Activity, private val kind: String) {
 
     private fun goTo(dir: File) {
         pendingFolder = null
-        val target = dir.absolutePath
-        val i = drives.indexOfFirst { d -> d.dir != null && target.startsWith(d.dir.absolutePath) }
+        // /sdcard and /storage/emulated/0 are the same place: compare the real paths
+        fun real(f: File) = try { f.canonicalFile } catch (_: Throwable) { f }
+        val target = real(dir)
+        val i = drives.indexOfFirst { d -> d.dir != null && (target.path + "/").startsWith(real(d.dir).path.trimEnd('/') + "/") }
         if (i < 0) { paintDrives(); load(); return }
         drive = i; bucket = null; playlist = null; path.clear()
-        var f: File? = dir
+        val top = real(drives[i].dir!!).path.length
+        var f: File? = target
         val chain = ArrayList<File>()
-        while (f != null && f.absolutePath.length >= drives[i].dir!!.absolutePath.length) { chain.add(0, f); f = f.parentFile }
+        while (f != null && f.path.length >= top) { chain.add(0, f); f = f.parentFile }
+        if (chain.isNotEmpty()) chain[0] = drives[i].dir!!
         path.addAll(chain)
         paintDrives(); load()
     }
