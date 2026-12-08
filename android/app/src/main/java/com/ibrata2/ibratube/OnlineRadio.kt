@@ -130,7 +130,9 @@ class OnlineRadio(private val a: Activity) {
 
     // ---------- the directory ----------
 
-    private val servers = listOf("https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://all.api.radio-browser.info")
+    private val servers = listOf("https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://all.api.radio-browser.info",
+        // old screens (Android 7 and older) don't trust the site's certificate: plain http works there
+        "http://de1.api.radio-browser.info", "http://nl1.api.radio-browser.info", "http://at1.api.radio-browser.info")
 
     private fun fetch(path: String): JSONArray {
         var last: Throwable? = null
