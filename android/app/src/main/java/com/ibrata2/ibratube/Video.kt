@@ -105,9 +105,10 @@ object Video {
             prepared = false
             try {
                 val o = Vlc.open(c, item!!, audioOnly = false)
+                if (pos > 1000) o.media.addOption(":start-time=" + String.format(java.util.Locale.US, "%.1f", pos / 1000.0))
                 p.media = o.media; o.media.release()
                 opened?.close(); opened = o
-                startAt = pos; pauseOnStart = !wasPlaying
+                pauseOnStart = !wasPlaying
                 p.play()
             } catch (_: Throwable) { }
         }
@@ -149,10 +150,11 @@ object Video {
         Music.pause()
         try {
             val o = Vlc.open(c, item, audioOnly = false)
+            val at = Prefs.position(item.key)
+            if (at > 5000 && (item.duration == 0L || at < item.duration - 10000))
+                o.media.addOption(":start-time=" + String.format(java.util.Locale.US, "%.1f", at / 1000.0))
             p.media = o.media; o.media.release()
             opened?.close(); opened = o
-            val at = Prefs.position(item.key)
-            startAt = if (at > 5000 && (item.duration == 0L || at < item.duration - 10000)) at else 0
             p.play()
         } catch (_: Throwable) {
             onError?.invoke(L.t("ما يشتغل هذا الملف", "This file can't be played"))
