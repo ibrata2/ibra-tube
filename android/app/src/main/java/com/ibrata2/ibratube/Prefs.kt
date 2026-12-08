@@ -72,6 +72,26 @@ object Prefs {
         get() = (p.getString("radioHidden", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.toSet()
         set(v) = p.edit().putString("radioHidden", v.joinToString(",")).apply()
 
+    /** Continue where it stopped after the car is turned off and on. */
+    var resumeOn: Boolean
+        get() = p.getBoolean("resumeOn", true)
+        set(v) = p.edit().putBoolean("resumeOn", v).apply()
+    var resumeState: String
+        get() = p.getString("resumeState", "") ?: ""
+        set(v) = p.edit().putString("resumeState", v).apply()
+
+    fun itemsJson(items: List<Local.Item>) = org.json.JSONArray(items.map {
+        org.json.JSONObject().put("n", it.name).put("f", it.file?.absolutePath ?: "").put("u", if (it.file == null) it.uri?.toString() ?: "" else "")
+            .put("d", it.duration).put("s", it.size).put("o", it.folder)
+    })
+    fun itemsFrom(arr: org.json.JSONArray, folder: String? = null): MutableList<Local.Item> = (0 until arr.length()).map { i ->
+        val j = arr.getJSONObject(i)
+        val f = j.optString("f").ifEmpty { null }
+        val u = j.optString("u").ifEmpty { null }
+        Local.Item(j.optString("n"), false, file = f?.let { java.io.File(it) }, uri = u?.let { android.net.Uri.parse(it) },
+            duration = j.optLong("d"), size = j.optLong("s"), folder = folder ?: j.optString("o"))
+    }.toMutableList()
+
     // ---------- playlists (the user's own lists of videos / sounds) ----------
     fun playlists(kind: String): LinkedHashMap<String, MutableList<Local.Item>> {
         val out = LinkedHashMap<String, MutableList<Local.Item>>()

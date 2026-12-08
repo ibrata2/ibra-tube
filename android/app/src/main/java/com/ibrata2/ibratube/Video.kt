@@ -40,6 +40,8 @@ object Video {
             if (now) { Wheel.video = wheel; NxCar.mediaStarted() } else NxCar.mediaPaused()
         }
         main.post { listeners.toList().forEach { it() } }
+        app?.let { AudioService.refresh(it) }
+        Resume.save()
     }
 
     /** The steering wheel while a video is loaded. */
@@ -144,12 +146,12 @@ object Video {
         save()
         index = i
         val item = list[i]
-        if (layout == null && !VideoActivity.showing) home?.let { attach(c, it) }
+        if (layout == null && !VideoActivity.showing && home?.isShown == true) home?.let { attach(c, it) }
         val p = player(c)
         prepared = false
         Music.pause()
         try {
-            val o = Vlc.open(c, item, audioOnly = false)
+            val o = Vlc.open(c, item, audioOnly = layout == null)   // no box on screen: the sound only, the picture comes with the box
             val at = Prefs.position(item.key)
             if (at > 5000 && (item.duration == 0L || at < item.duration - 10000))
                 o.media.addOption(":start-time=" + String.format(java.util.Locale.US, "%.1f", at / 1000.0))
@@ -161,6 +163,18 @@ object Video {
         }
         Wheel.video = wheel
         changed()
+        try { AudioService.start(c) } catch (_: Throwable) { }   // keeps playing when the app is in the background
+    }
+
+    /** The page went away or the app went to the background: keep the sound, drop the picture
+     * (it comes back, at the same second, when the box is shown again). */
+    fun background() {
+        val p = mp ?: return
+        if (current == null || layout == null) return
+        switchedAt = System.currentTimeMillis()
+        try { p.setVideoTrackEnabled(false) } catch (_: Throwable) { }
+        try { p.detachViews() } catch (_: Throwable) { }
+        layout = null
     }
 
     fun next() { if (index + 1 < list.size) go(index + 1) else if (list.isNotEmpty()) go(0) }

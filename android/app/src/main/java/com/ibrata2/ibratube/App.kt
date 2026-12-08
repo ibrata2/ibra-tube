@@ -18,6 +18,7 @@ class App : Application() {
         Wheel.init(this)
         NxCar.connect(this)
         Downloads.load(this)
+        Resume.init(this)
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = Compat.notifications(this)
             nm.createNotificationChannel(NotificationChannel(Engine.CHANNEL, L.t("التحميلات", "Downloads"), NotificationManager.IMPORTANCE_LOW))

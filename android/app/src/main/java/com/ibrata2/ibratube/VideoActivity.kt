@@ -142,7 +142,10 @@ class VideoActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     }
 
-    override fun onResume() { super.onResume(); Video.onError = error; if (::controls.isInitialized) showControls() }
+    override fun onResume() {
+        super.onResume(); Video.onError = error
+        if (::surface.isInitialized) { Video.attach(this, surface); showControls() }
+    }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = Wheel.key(event) || super.dispatchKeyEvent(event)
 
@@ -159,7 +162,7 @@ class VideoActivity : Activity() {
         if (Video.onError === error) Video.onError = null
         Video.save()
         // leaving to another app (not back to the page): stop the picture
-        if (!isFinishing) Video.pause()
+        if (!isFinishing) Video.background()   // another app on the screen: the sound goes on
     }
 
     override fun onDestroy() {

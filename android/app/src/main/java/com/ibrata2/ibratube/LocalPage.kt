@@ -639,6 +639,6 @@ class LocalPage(private val a: Activity, private val kind: String) {
         if (on) {
             if (video) { Video.onError = { toast(it) }; box?.let { if (!VideoActivity.showing && Video.current != null) Video.attach(a, it) } }
             paintPlayer(); ui.post(tick); if (items.isEmpty()) load()
-        } else if (video && !VideoActivity.showing) Video.pause()
+        } else if (video && !VideoActivity.showing) Video.background()
     }
 }

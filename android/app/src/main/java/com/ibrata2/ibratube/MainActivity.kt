@@ -220,7 +220,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        if (!VideoActivity.showing) Video.pause()
+        if (!VideoActivity.showing) Video.background()
         // leaving the app: a YouTube video that plays keeps going (the page is never paused here); nothing playing → no notification
         youtube.isPlaying { playing ->
             if (playing && Prefs.backgroundPlay) {
@@ -385,6 +385,18 @@ class MainActivity : Activity() {
         choice(L.t("شنو تسوي الأزرار", "What the buttons do"), arrayOf("track", "seek"),
             arrayOf(L.t("الملف التالي / السابق", "Next / previous file"), L.t("تقديم / ترجيع 10 ثواني", "Jump 10 seconds")), { Wheel.mode }) { Wheel.mode = it }
         item(L.t("إرجاع أزرار الدركسون للأصل", "Reset the steering wheel buttons"), { "" }) { Wheel.reset(); toast(L.t("تم", "Done")); recreate() }
+        item(L.t("سجل رسائل الشاشة (للفحص)", "The screen's messages (for checking)"), { "" }) {
+            val t = android.widget.TextView(this).apply {
+                text = (listOf(L.t("آخر زر: ", "Last button: ") + Wheel.lastSource, "") + NxCar.log).joinToString("\n")
+                textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(18), dp(10), dp(18), dp(10)); setTextIsSelectable(true)
+                textDirection = View.TEXT_DIRECTION_LTR
+            }
+            android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("اضغط أزرار الدركسون ثم افتح هذا", "Press the wheel's buttons, then open this"))
+                .setView(android.widget.ScrollView(this).apply { addView(t) }).setPositiveButton(L.t("تمام", "OK"), null).show()
+        }
+        section(L.t("تشغيل السيارة", "The car"))
+        toggle(L.t("كمّل التشغيل بعد إطفاء السيارة وتشغيلها (من نفس المكان)", "Continue after the car is turned off and on (from the same place)"), { Prefs.resumeOn }) { Prefs.resumeOn = it }
 
         section(L.t("للمطوّر", "Developer"))
         item(L.t("تصدير ملفات الشاشة (للراديو والدركسون)", "Export the screen's files (radio and steering wheel)"), { "ZIP" }) { v ->

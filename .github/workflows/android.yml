@@ -81,6 +81,7 @@ jobs:
             **التحميل:** حمّل **IBRA-TUBE-arm64.apk** لأغلب الشاشات الحديثة، أو **IBRA-TUBE-armv7.apk** للشاشات القديمة. إذا ما تعرف نوع شاشتك جرّب arm64 أولاً.
 
             • 🎬 فيديوهات — تفتح كل صيغ الفيديو (محرك VLC) من الذاكرة أو الفلاش أو الهارد: الفيديو يسار والملفات يمين، تشغيل فولدر كامل أو قوائم تشغيل
+            • ▶ الفيديو والأغاني تكمل بالخلفية، وتكمل من نفس المكان بعد إطفاء السيارة وتشغيلها
             • 🎵 صوتيات — المشغل يسار والملفات يمين، قوائم تشغيل، تكمل بالخلفية، والتالي/السابق بالدركسون
             • ▶ يوتيوب — تصفّح وشاهد وحمّل
             • ⬇ المحمّل — الصق أي رابط وحمّل بالجودة اللي تريدها
@@ -144,6 +145,8 @@ jobs:
           adb shell input tap 300 330 ; sleep 3 ; adb exec-out screencap -p > shots/6-video-full.png
           adb shell input keyevent KEYCODE_BACK ; sleep 3 ; adb exec-out screencap -p > shots/6b-video-back.png
           adb shell input keyevent KEYCODE_MEDIA_NEXT ; sleep 4 ; adb exec-out screencap -p > shots/6c-video-wheel-next.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb shell dumpsys media_session | grep -iE "state=|ibratube" | head -5 > shots/bg-session.txt
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 4 ; adb exec-out screencap -p > shots/6d-video-after-tab.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioDemo true ; sleep 3 ; adb exec-out screencap -p > shots/7d-radio-full.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioOnline true ; sleep 3 ; adb exec-out screencap -p > shots/7e-online-warning.png

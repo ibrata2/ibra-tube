@@ -23,6 +23,7 @@ object NxCar {
     // the screen's own numbers for "who is playing"
     const val SRC_RADIO = 4
     const val SRC_MEDIA_APP = 9      // a music app: the wheel's next/previous are sent to it as media keys
+    const val SRC_OTHER_MEDIA = 17   // an app the screen doesn't know that plays sound
     const val ST_PLAY = 1
     const val ST_PAUSE = 3
     const val ST_STOP = 4
@@ -30,7 +31,7 @@ object NxCar {
     private val ids = arrayOf(
         "RadioModule.freq", "RadioModule.freqList", "RadioModule.collectionList", "RadioModule.searchState",
         "RadioModule.powerOn", "AudioPolicyModule.handlePlayer", "AudioPolicyModule.handlePlayerOnlyCallback",
-        "AudioPolicyModule.requestActive",
+        "AudioPolicyModule.requestActive", "AccModule.accStatus",
     )
 
     @Volatile private var remote: IBinder? = null
@@ -57,6 +58,7 @@ object NxCar {
             b.classLoader = NxCar::class.java.classLoader
             val id = b.getString("id") ?: return true
             main.post {
+                note(id, b)
                 state[id] = b
                 onEvent(id, b)
                 listeners.toList().forEach { it(id, b) }
@@ -133,27 +135,43 @@ object NxCar {
     }
     fun mediaPaused() { if (mySource == SRC_MEDIA_APP) active(SRC_MEDIA_APP, ST_PAUSE) }
 
-    /** Messages of the service that matter app-wide: wheel buttons, another source taking over. */
+    /** The last messages of the screen (Settings → steering wheel → messages log), to find out what a screen sends. */
+    val log = ArrayDeque<String>()
+    private fun note(id: String, b: Bundle) {
+        if (id.startsWith("RadioModule.freq") || id == "RadioModule.collectionList") return
+        val v = try { b.keySet().filter { it != "id" }.joinToString(" ") { k -> "$k=" + b.get(k) } } catch (_: Throwable) { "" }
+        val t = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+        log.addFirst("$t  ${id.substringAfter('.')}  $v")
+        while (log.size > 60) log.removeLast()
+    }
+
+    /** Is the app playing something the wheel should move through? */
+    private fun ours(): Boolean = Video.current != null || Music.current != null
+
+    /** Messages of the service that matter app-wide: wheel buttons, another player, the car's key (ACC). */
     private fun onEvent(id: String, b: Bundle) {
         when (id) {
-            // the wheel's next / previous for an app's source (9): the service tells the listeners with this id
+            // the wheel's next / previous for the playing app. The screen calls an app it doesn't know "other media" (17)
+            // and tells only the listeners (it injects a key only for its own list of music apps, 9)
             "AudioPolicyModule.handlePlayer", "AudioPolicyModule.handlePlayerOnlyCallback" -> {
                 val src = b.getInt("inputSource", b.getInt("targetSource", -1))
                 val st = b.getInt("status", b.getInt("cmd", -1))
-                if (src != mySource || src == 0) return
+                val forUs = (src == mySource && src != 0) || ((src == SRC_MEDIA_APP || src == SRC_OTHER_MEDIA) && ours())
+                if (!forUs) return
                 when (st) {
                     7 -> Wheel.press(android.view.KeyEvent.KEYCODE_MEDIA_NEXT, "car service")
                     6 -> Wheel.press(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS, "car service")
                 }
             }
             "AudioPolicyModule.requestActive" -> {
-                // another player (the screen's own music, Bluetooth, a call…) took over
+                // the screen's own players took over (its radio, music, movies, Bluetooth). 9 and 17 can be us: never stop for them
                 val src = b.getInt("source", -1); val st = b.getInt("status", -1)
-                if (st == ST_PLAY && src > 0 && src != mySource && mySource != 0) {
-                    if (mySource == SRC_MEDIA_APP) Music.pause()
+                if (st == ST_PLAY && src in intArrayOf(1, 4, 6, 7, 8) && src != mySource) {
+                    if (mySource != SRC_RADIO) { Music.pause(); Video.pause() }
                     mySource = 0
                 }
             }
+            "AccModule.accStatus" -> Resume.acc(b.getInt("value", 1) == 1)
         }
     }
 

@@ -54,10 +54,14 @@ object Music {
         main.post { listeners.toList().forEach { it() } }
         updateSession()
         app?.let { AudioService.refresh(it) }
+        Resume.save()
     }
+    /** Called by the service's notification and the wheel when a video isn't the one playing. */
+    val useVideo: Boolean get() = Wheel.video != null && Video.current != null
 
-    fun start(ctx: Context, list: List<Local.Item>, i: Int) {
+    fun start(ctx: Context, list: List<Local.Item>, i: Int, at: Long = 0) {
         app = ctx.applicationContext
+        startAt = at
         Video.pause()
         tracks = list; index = i.coerceIn(0, (list.size - 1).coerceAtLeast(0)); errors = 0
         Wheel.video = null
@@ -257,7 +261,8 @@ class AudioService : Service() {
         }
 
         fun build(ctx: Context): Notification {
-            val t = Music.current
+            val v = Music.useVideo
+            val t = if (v) Video.current else Music.current
             fun act(icon: Int, label: String, action: String, code: Int) = Compat.action(ctx, icon, label,
                 PendingIntent.getService(ctx, code, Intent(ctx, AudioService::class.java).setAction(action), Compat.IMMUTABLE))
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).putExtra("tab", "audio"), Compat.IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -267,7 +272,7 @@ class AudioService : Service() {
                 .setContentText(t?.folder ?: "")
                 .setContentIntent(open)
                 .addAction(act(android.R.drawable.ic_media_previous, L.t("السابق", "Previous"), "prev", 11))
-                .addAction(act(if (Music.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, L.t("تشغيل/إيقاف", "Play/Pause"), "toggle", 12))
+                .addAction(act(if (if (v) Video.playing else Music.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, L.t("تشغيل/إيقاف", "Play/Pause"), "toggle", 12))
                 .addAction(act(android.R.drawable.ic_media_next, L.t("التالي", "Next"), "next", 13))
                 .addAction(act(android.R.drawable.ic_menu_close_clear_cancel, L.t("إغلاق", "Close"), "stop", 14))
                 .setStyle(Notification.MediaStyle().setMediaSession(Music.session(ctx).sessionToken).setShowActionsInCompactView(0, 1, 2))
@@ -281,11 +286,11 @@ class AudioService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         running = true
         when (intent?.action) {
-            "prev" -> Music.prev()
-            "toggle" -> Music.toggle()
-            "next" -> Music.next()
+            "prev" -> if (Music.useVideo) Video.prev() else Music.prev()
+            "toggle" -> if (Music.useVideo) Video.toggle() else Music.toggle()
+            "next" -> if (Music.useVideo) Video.next() else Music.next()
             "stop" -> {
-                Music.stop(); running = false
+                Music.stop(); Video.pause(); running = false
                 Compat.stopForeground(this); stopSelf()
                 return START_NOT_STICKY
             }
