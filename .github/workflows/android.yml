@@ -108,6 +108,36 @@ jobs:
           ffmpeg -loglevel error -f lavfi -i smptebars=size=640x360:rate=25 -t 15 -c:v libx264 -pix_fmt yuv420p "media/Trip 2.mp4"
           ffmpeg -loglevel error -f lavfi -i sine=frequency=330 -t 30 -c:a libmp3lame "media/اغنية 1.mp3"
           ffmpeg -loglevel error -f lavfi -i sine=frequency=550 -t 30 -c:a libmp3lame "media/Song 2.mp3"
+      - name: Emulator script
+        run: |
+          cat > emu.sh <<'EMU'
+          set +e
+          mkdir -p shots
+          exec > >(tee shots/run.log) 2>&1
+          set -x
+          adb root ; sleep 3 ; adb shell "setprop persist.sys.locale ar-IQ; stop; start" ; sleep 20 ; adb wait-for-device ; for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 3; done ; sleep 10
+          adb shell wm density 160 || true ; adb shell settings put system user_rotation 1 || true
+          adb shell mkdir -p /sdcard/Movies/Trips /sdcard/Music/Songs
+          adb push media/*.mp4 /sdcard/Movies/Trips/ ; adb push media/*.mp3 /sdcard/Music/Songs/
+          adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done' ; sleep 5
+          adb install -g apk/test-x86_64.apk || adb install apk/test-x86_64.apk
+          adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 12 ; adb exec-out screencap -p > shots/1-videos-all.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips ; sleep 5 ; adb exec-out screencap -p > shots/2-videos-folder.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio --es folder /storage/emulated/0/Music/Songs --ei play 0 ; sleep 6 ; adb exec-out screencap -p > shots/4-audio-playing.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips --ei play 0 ; sleep 7 ; adb exec-out screencap -p > shots/5-video-player.png
+          adb shell input tap 512 160 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
+          adb shell input keyevent KEYCODE_BACK ; sleep 2
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube ; sleep 15 ; adb exec-out screencap -p > shots/7b-youtube.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings ; sleep 3 ; adb exec-out screencap -p > shots/8-settings.png
+          adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
+          adb shell getprop ro.build.version.release >> shots/run.log
+          exit 0
+          EMU
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -115,28 +145,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin 1024x600
-          script: |
-            mkdir -p shots
-            adb root ; sleep 3 ; adb shell "setprop persist.sys.locale ar-IQ; stop; start" ; sleep 20 ; adb wait-for-device ; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done ; sleep 10
-            adb shell wm density 160 || true ; adb shell settings put system user_rotation 1 || true
-            adb shell mkdir -p /sdcard/Movies/Trips /sdcard/Music/Songs
-            adb push media/*.mp4 /sdcard/Movies/Trips/ ; adb push media/*.mp3 /sdcard/Music/Songs/
-            adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done' ; sleep 5
-            adb install -g apk/test-x86_64.apk || adb install apk/test-x86_64.apk
-            adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow || true
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 12 ; adb exec-out screencap -p > shots/1-videos-all.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips ; sleep 5 ; adb exec-out screencap -p > shots/2-videos-folder.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio --es folder /storage/emulated/0/Music/Songs --ei play 0 ; sleep 6 ; adb exec-out screencap -p > shots/4-audio-playing.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips --ei play 0 ; sleep 7 ; adb exec-out screencap -p > shots/5-video-player.png
-            adb shell input tap 512 160 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
-            adb shell input keyevent KEYCODE_BACK ; sleep 2
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube ; sleep 15 ; adb exec-out screencap -p > shots/7b-youtube.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
-            adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings ; sleep 3 ; adb exec-out screencap -p > shots/8-settings.png
-            adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
+          script: bash emu.sh
       - name: Save the screenshots
         if: always()
         run: |
