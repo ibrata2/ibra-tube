@@ -1,0 +1,20 @@
+name: YouTube layout probe
+on:
+  push:
+    branches: [ytprobe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p out
+          npm i playwright@1.49.1 >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+          node tools/ytprobe.js || true
+          cd out && git init -q -b ytprobe-out && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm probe
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ytprobe-out
