@@ -15,6 +15,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        Wheel.init(this)
         Downloads.load(this)
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = Compat.notifications(this)

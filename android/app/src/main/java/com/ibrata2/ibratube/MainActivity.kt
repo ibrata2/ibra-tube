@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -159,6 +160,9 @@ class MainActivity : Activity() {
         if (i == FILES) render()
         if (i == 2) radio.paint()
     }
+
+    /** Steering-wheel buttons while the app is on screen. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = Wheel.key(event) || super.dispatchKeyEvent(event)
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -356,6 +360,29 @@ class MainActivity : Activity() {
         section(L.t("الإشعارات والتشغيل", "Notifications and playback"))
         toggle(L.t("إشعار من يكمل التحميل", "Notify when a download is done"), { Prefs.notify }) { Prefs.notify = it }
         toggle(L.t("يوتيوب يكمل بالخلفية", "YouTube keeps playing in the background"), { Prefs.backgroundPlay }) { Prefs.backgroundPlay = it }
+
+        section(L.t("التحكم بالدركسون", "Steering wheel control"))
+        toggle(L.t("أزرار الدركسون (التالي والسابق)", "Steering wheel buttons (next and previous)"), { Wheel.enabled }) { Wheel.enabled = it }
+        fun learn(title: String, get: () -> Int, set: (Int) -> Unit) = item(title, { Wheel.keyName(get()) }) { v ->
+            val msg = text(L.t("اضغط الزر الآن على الدركسون…", "Press the button on the steering wheel now…"), 20f, ink, true).apply {
+                gravity = Gravity.CENTER; setPadding(dp(24), dp(30), dp(24), dp(30)) }
+            lateinit var d: AlertDialog
+            val got: (Int) -> Unit = { code -> runOnUiThread {
+                set(code); v.text = Wheel.keyName(code)
+                toast(L.t("تم الحفظ: ", "Saved: ") + Wheel.keyName(code)); try { d.dismiss() } catch (_: Throwable) { } } }
+            Wheel.learning = got
+            d = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(msg)
+                .setNegativeButton(L.t("إلغاء", "Cancel")) { _, _ -> }
+                .setOnDismissListener { Wheel.learning = null }
+                .setOnKeyListener { _, code, e -> if (e.action == KeyEvent.ACTION_DOWN && code != KeyEvent.KEYCODE_BACK) Wheel.learning?.let { Wheel.learning = null; it(code) }; code != KeyEvent.KEYCODE_BACK }
+                .show()
+        }
+        learn(L.t("تعليم زر التالي", "Learn the Next button"), { Wheel.nextKey }) { Wheel.nextKey = it }
+        learn(L.t("تعليم زر السابق", "Learn the Previous button"), { Wheel.prevKey }) { Wheel.prevKey = it }
+        toggle(L.t("اعكس التالي والسابق", "Swap next and previous"), { Wheel.swap }) { Wheel.swap = it }
+        choice(L.t("شنو تسوي الأزرار", "What the buttons do"), arrayOf("track", "seek"),
+            arrayOf(L.t("الملف التالي / السابق", "Next / previous file"), L.t("تقديم / ترجيع 10 ثواني", "Jump 10 seconds")), { Wheel.mode }) { Wheel.mode = it }
+        item(L.t("إرجاع أزرار الدركسون للأصل", "Reset the steering wheel buttons"), { "" }) { Wheel.reset(); toast(L.t("تم", "Done")); recreate() }
 
         section("YouTube")
         choice(L.t("صفحة البداية", "Start page"), arrayOf("https://m.youtube.com/", "https://music.youtube.com/"), arrayOf("YouTube", "YouTube Music"),

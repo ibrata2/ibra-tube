@@ -128,6 +128,7 @@ jobs:
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder $SD/Movies/Trips ; sleep 5 ; adb exec-out screencap -p > shots/2-videos-folder.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio --es folder $SD/Music/Songs --ei play 0 ; sleep 6 ; adb exec-out screencap -p > shots/4-audio-playing.png
+          adb shell input keyevent KEYCODE_MEDIA_NEXT ; sleep 3 ; adb exec-out screencap -p > shots/4b-wheel-next.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder $SD/Movies/Trips --ei play 0 ; sleep 7 ; adb exec-out screencap -p > shots/5-video-player.png
           adb shell input tap 512 160 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
           adb shell input keyevent KEYCODE_BACK ; sleep 2
@@ -136,6 +137,7 @@ jobs:
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings ; sleep 3 ; adb exec-out screencap -p > shots/8-settings.png
+          adb shell input swipe 512 520 512 140 400 ; sleep 1 ; adb shell input swipe 512 520 512 140 400 ; sleep 2 ; adb exec-out screencap -p > shots/8b-settings-wheel.png
           adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
           adb logcat -d | grep -iE "ibratube|MediaPlayer|VideoView|OMX" | tail -80 > shots/log.txt || true
           adb shell getprop ro.build.version.release >> shots/run.log

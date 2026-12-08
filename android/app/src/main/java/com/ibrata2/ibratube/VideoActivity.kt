@@ -167,14 +167,25 @@ class VideoActivity : Activity() {
         Prefs.setPosition(item.key, video.currentPosition.toLong())
     }
 
-    /** Steering-wheel and remote buttons. */
+    /** Steering-wheel buttons (learned in the settings). */
+    private val wheel: (Int) -> Unit = { a ->
+        runOnUiThread {
+            when (a) {
+                Wheel.NEXT -> if (Wheel.mode == "seek") video.seekTo(video.currentPosition + 10000) else go(index + 1)
+                Wheel.PREV -> if (Wheel.mode == "seek") video.seekTo((video.currentPosition - 10000).coerceAtLeast(0)) else go(index - 1)
+                Wheel.TOGGLE -> if (video.isPlaying) video.pause() else video.start()
+            }
+            showControls()
+        }
+    }
+
+    override fun onResume() { super.onResume(); Wheel.video = wheel }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = Wheel.key(event) || super.dispatchKeyEvent(event)
+
+    /** Remote-control fast-forward / rewind. */
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_MEDIA_NEXT -> { go(index + 1); return true }
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { go(index - 1); return true }
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> { if (video.isPlaying) video.pause() else video.start(); showControls(); return true }
-            KeyEvent.KEYCODE_MEDIA_PLAY -> { video.start(); return true }
-            KeyEvent.KEYCODE_MEDIA_PAUSE -> { video.pause(); return true }
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { video.seekTo(video.currentPosition + 10000); return true }
             KeyEvent.KEYCODE_MEDIA_REWIND -> { video.seekTo((video.currentPosition - 10000).coerceAtLeast(0)); return true }
         }
@@ -183,6 +194,7 @@ class VideoActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        if (Wheel.video === wheel) Wheel.video = null
         if (!::video.isInitialized) return
         if (video.duration > 0) save()
         video.pause()

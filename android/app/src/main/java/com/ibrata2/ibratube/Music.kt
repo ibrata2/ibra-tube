@@ -174,7 +174,20 @@ object Music {
             override fun onSkipToPrevious() = prev()
             override fun onSeekTo(pos: Long) = seek(pos)
             override fun onStop() = stop()
+            // the steering wheel: learned buttons, swapped buttons, 10-second jumps
+            override fun onMediaButtonEvent(i: Intent): Boolean {
+                @Suppress("DEPRECATION")
+                val e: android.view.KeyEvent? = i.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                return Wheel.key(e) || super.onMediaButtonEvent(i)
+            }
         })
+        @Suppress("DEPRECATION")
+        s.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
+        try {
+            s.setMediaButtonReceiver(PendingIntent.getBroadcast(c, 0,
+                Intent(Intent.ACTION_MEDIA_BUTTON).setClass(c, WheelReceiver::class.java), Compat.IMMUTABLE))
+        } catch (_: Throwable) { }
+        Wheel.claimButtons(c)
         s.isActive = true
         session = s
         return s
