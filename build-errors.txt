@@ -1,0 +1,59 @@
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+--
+> Task :app:lintVitalRelease FAILED
+/home/runner/work/ibra-tube/ibra-tube/android/app/src/main/java/com/ibrata2/ibratube/YouTubePage.kt:88: Error: Call requires API level 26 (current min is 21): android.webkit.WebView#getWebChromeClient [NewApi]
+        if (fullscreen != null) { web.webChromeClient?.onHideCustomView(); return true }
+                                      ~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "NewApi":
+   This check scans through all the Android API calls in the application and
+   warns about any calls that are not available on all versions targeted by
+   this application (according to its minimum SDK attribute in the manifest).
+
+   If you really want to use this API and don't need to support older devices
+   just set the minSdkVersion in your build.gradle or AndroidManifest.xml
+   files.
+
+--
+* What went wrong:
+Execution failed for task ':app:lintVitalRelease'.
+> Lint found fatal errors while assembling a release target.
+  
+  Fix the issues identified by lint, or create a baseline to see only new errors.
+  To create a baseline, run `gradlew updateLintBaseline` after adding the following to the module's build.gradle file:
+  ```
+  android {
+      lint {
+          baseline = file("lint-baseline.xml")
+      }
+  }
+  ```
+--
+  /home/runner/work/ibra-tube/ibra-tube/android/app/src/main/java/com/ibrata2/ibratube/YouTubePage.kt:88: Error: Call requires API level 26 (current min is 21): android.webkit.WebView#getWebChromeClient [NewApi]
+          if (fullscreen != null) { web.webChromeClient?.onHideCustomView(); return true }
+                                        ~~~~~~~~~~~~~~~
+  
+     Explanation for issues of type "NewApi":
+     This check scans through all the Android API calls in the application and
+     warns about any calls that are not available on all versions targeted by
+     this application (according to its minimum SDK attribute in the manifest).
+  
+     If you really want to use this API and don't need to support older devices
+     just set the minSdkVersion in your build.gradle or AndroidManifest.xml
+     files.
+  
+--
+BUILD FAILED in 1m 25s
+50 actionable tasks: 50 executed
