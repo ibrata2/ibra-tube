@@ -61,16 +61,19 @@ object Video {
                     if (!prepared) {
                         prepared = true; errors = 0
                         if (startAt > 0) { p.setTime(startAt); startAt = 0 }
+                        if (pauseOnStart) { pauseOnStart = false; p.pause() }
                     }
                     changed()
                 }
                 MediaPlayer.Event.LengthChanged -> { prepared = true; changed() }
                 MediaPlayer.Event.Paused, MediaPlayer.Event.Stopped -> changed()
                 MediaPlayer.Event.EndReached -> main.post {
+                    if (System.currentTimeMillis() - switchedAt < 2500) return@post
                     current?.let { Prefs.setPosition(it.key, 0) }
                     if (index + 1 < list.size) go(index + 1) else { prepared = false; changed() }
                 }
                 MediaPlayer.Event.EncounteredError -> main.post {
+                    if (System.currentTimeMillis() - switchedAt < 2500) return@post   // moving the picture to another box
                     prepared = false; errors++
                     onError?.invoke(L.t("ما يشتغل هذا الملف", "This file can't be played") + ": " + (current?.name ?: ""))
                     if (errors < list.size.coerceAtMost(5) && index + 1 < list.size) main.postDelayed({ go(index + 1) }, 400) else changed()
@@ -81,15 +84,33 @@ object Video {
         scale(p)
     }
 
-    /** Shows the picture in this box (the page's box, or the full screen). */
+    private var switchedAt = 0L
+    private var pauseOnStart = false
+
+    /** Shows the picture in this box (the page's box, or the full screen). VLC can't move a playing picture to another
+     * box, so the video is opened again there at the same second. */
     fun attach(c: Context, l: VLCVideoLayout) {
         app = c.applicationContext
         if (layout === l && mp != null) return
         val p = player(c)
+        val item = current
+        val had = item != null && (prepared || p.isPlaying)
+        val pos = position; val wasPlaying = p.isPlaying
+        if (had) { switchedAt = System.currentTimeMillis(); try { p.stop() } catch (_: Throwable) { } }
         try { if (layout != null) p.detachViews() } catch (_: Throwable) { }
         layout = l
         try { p.attachViews(l, null, false, false) } catch (_: Throwable) { }
         scale(p)
+        if (had) {
+            prepared = false
+            try {
+                val o = Vlc.open(c, item!!, audioOnly = false)
+                p.media = o.media; o.media.release()
+                opened?.close(); opened = o
+                startAt = pos; pauseOnStart = !wasPlaying
+                p.play()
+            } catch (_: Throwable) { }
+        }
     }
 
     /** The page's own box: the picture goes back there when the full screen closes. */
