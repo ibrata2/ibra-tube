@@ -80,8 +80,8 @@ jobs:
 
             **التحميل:** حمّل **IBRA-TUBE-arm64.apk** لأغلب الشاشات الحديثة، أو **IBRA-TUBE-armv7.apk** للشاشات القديمة. إذا ما تعرف نوع شاشتك جرّب arm64 أولاً.
 
-            • 🎬 فيديوهات — تفتح الفيديو من ذاكرة الشاشة أو الفلاش أو الكارت أو الهارد
-            • 🎵 صوتيات — تشغّل الأغاني من الذاكرة أو الفلاش، وتكمل بالخلفية، وتشتغل بأزرار الستيرن
+            • 🎬 فيديوهات — تفتح كل صيغ الفيديو (محرك VLC) من الذاكرة أو الفلاش أو الهارد: الفيديو يسار والملفات يمين، تشغيل فولدر كامل أو قوائم تشغيل
+            • 🎵 صوتيات — المشغل يسار والملفات يمين، قوائم تشغيل، تكمل بالخلفية، والتالي/السابق بالدركسون
             • ▶ يوتيوب — تصفّح وشاهد وحمّل
             • ⬇ المحمّل — الصق أي رابط وحمّل بالجودة اللي تريدها
             • 📻 الراديو — FM من الاريل: كتابة أسماء المحطات، بحث أونلاين عن إذاعات مدينتك وحفظها بالمفضلة، وحذف المحطات غير المرغوبة
@@ -140,14 +140,17 @@ jobs:
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio --es folder $SD/Music/Songs --ei play 0 ; sleep 6 ; adb exec-out screencap -p > shots/4-audio-playing.png
           adb shell input keyevent KEYCODE_MEDIA_NEXT ; sleep 3 ; adb exec-out screencap -p > shots/4b-wheel-next.png
-          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder $SD/Movies/Trips --ei play 0 ; sleep 7 ; adb exec-out screencap -p > shots/5-video-player.png
-          adb shell input tap 512 160 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
-          adb shell input keyevent KEYCODE_BACK ; sleep 2
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder $SD/Movies/Trips --ei play 0 ; sleep 8 ; adb exec-out screencap -p > shots/5-video-player.png
+          adb shell input tap 300 330 ; sleep 3 ; adb exec-out screencap -p > shots/6-video-full.png
+          adb shell input keyevent KEYCODE_BACK ; sleep 3 ; adb exec-out screencap -p > shots/6b-video-back.png
+          adb shell input keyevent KEYCODE_MEDIA_NEXT ; sleep 4 ; adb exec-out screencap -p > shots/6c-video-wheel-next.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioDemo true ; sleep 3 ; adb exec-out screencap -p > shots/7d-radio-full.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioOnline true ; sleep 3 ; adb exec-out screencap -p > shots/7e-online-warning.png
           adb shell input keyevent KEYCODE_BACK ; sleep 12 ; adb exec-out screencap -p > shots/7f-online-iraq.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube ; sleep 15 ; adb exec-out screencap -p > shots/7b-youtube.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube --es yt "https://m.youtube.com/watch?v=aqz-KE-bpKQ" ; sleep 22 ; adb exec-out screencap -p > shots/7g-yt-watch.png
+          adb logcat -d -s IBRAYT:I > shots/yt-dom.txt || true
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings ; sleep 3 ; adb exec-out screencap -p > shots/8-settings.png

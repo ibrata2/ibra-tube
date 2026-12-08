@@ -110,7 +110,6 @@ object Wheel {
     }
 
     fun run(a: Int) {
-        video?.let { it(a); return }
         // the radio of the head unit is playing: next / previous station
         if (NxCar.mySource == NxCar.SRC_RADIO && NxCar.Radio.on) {
             when (a) {
@@ -120,6 +119,7 @@ object Wheel {
             }
             return
         }
+        video?.let { it(a); return }
         if (Music.current == null) return
         when (a) {
             NEXT -> if (mode == "seek") Music.seek(Music.position + 10_000) else Music.next()
@@ -187,6 +187,10 @@ object Wheel {
 
     private fun listenToHeadUnit(c: Context) {
         val f = IntentFilter().apply {
+            // the Yunovo car service sends the wheel's buttons for app sources as a plain MEDIA_BUTTON broadcast,
+            // which Android no longer hands to receivers declared in the manifest: listen while the app runs
+            addAction(Intent.ACTION_MEDIA_BUTTON)
+            priority = 999
             addAction("com.android.music.musicservicecommand")
             addAction("com.android.music.musicservicecommand.next")
             addAction("com.android.music.musicservicecommand.previous")

@@ -72,6 +72,35 @@ object Prefs {
         get() = (p.getString("radioHidden", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.toSet()
         set(v) = p.edit().putString("radioHidden", v.joinToString(",")).apply()
 
+    // ---------- playlists (the user's own lists of videos / sounds) ----------
+    fun playlists(kind: String): LinkedHashMap<String, MutableList<Local.Item>> {
+        val out = LinkedHashMap<String, MutableList<Local.Item>>()
+        try {
+            val o = org.json.JSONObject(p.getString("pl_$kind", "{}") ?: "{}")
+            o.keys().forEach { name ->
+                val arr = o.getJSONArray(name)
+                out[name] = (0 until arr.length()).map { i ->
+                    val j = arr.getJSONObject(i)
+                    val f = j.optString("f").ifEmpty { null }
+                    val u = j.optString("u").ifEmpty { null }
+                    Local.Item(j.optString("n"), false, file = f?.let { java.io.File(it) }, uri = u?.let { android.net.Uri.parse(it) },
+                        duration = j.optLong("d"), size = j.optLong("s"), folder = name)
+                }.toMutableList()
+            }
+        } catch (_: Throwable) { }
+        return out
+    }
+    fun savePlaylists(kind: String, m: Map<String, List<Local.Item>>) {
+        val o = org.json.JSONObject()
+        m.forEach { (name, items) ->
+            o.put(name, org.json.JSONArray(items.map { it ->
+                org.json.JSONObject().put("n", it.name).put("f", it.file?.absolutePath ?: "").put("u", if (it.file == null) it.uri?.toString() ?: "" else "")
+                    .put("d", it.duration).put("s", it.size)
+            }))
+        }
+        p.edit().putString("pl_$kind", o.toString()).apply()
+    }
+
     /** Favourite internet stations: JSON array of {n, u, p, i}. */
     var onlineFavs: String
         get() = p.getString("onlineFavs", "[]") ?: "[]"

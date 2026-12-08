@@ -10,7 +10,6 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
-import android.media.MediaPlayer
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
@@ -29,20 +28,22 @@ object Music {
     var index = 0; private set
     var repeat = REPEAT_ALL
     var shuffle = false
-    private var mp: MediaPlayer? = null
+    private var mp: org.videolan.libvlc.MediaPlayer? = null
+    private var opened: Vlc.Opened? = null
     private var prepared = false
     private var app: Context? = null
     private var session: MediaSession? = null
     private var focus: Any? = null  // AudioFocusRequest on Android 8+
     private var errors = 0
     private var resumeOnGain = false
+    private var startAt = 0L
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<() -> Unit>()
 
     val current: Local.Item? get() = tracks.getOrNull(index)
     val playing: Boolean get() = try { mp?.isPlaying == true } catch (_: Throwable) { false }
-    val position: Long get() = try { if (prepared) mp?.currentPosition?.toLong() ?: 0 else 0 } catch (_: Throwable) { 0 }
-    val duration: Long get() = try { if (prepared) mp?.duration?.toLong() ?: 0 else 0 } catch (_: Throwable) { 0 }
+    val position: Long get() = try { if (prepared) mp?.time?.coerceAtLeast(0) ?: 0 else 0 } catch (_: Throwable) { 0 }
+    val duration: Long get() = try { if (prepared) mp?.length?.coerceAtLeast(0) ?: 0 else 0 } catch (_: Throwable) { 0 }
 
     fun watch(l: () -> Unit) { listeners.add(l) }
     fun unwatch(l: () -> Unit) { listeners.remove(l) }
@@ -57,46 +58,58 @@ object Music {
 
     fun start(ctx: Context, list: List<Local.Item>, i: Int) {
         app = ctx.applicationContext
+        Video.pause()
         tracks = list; index = i.coerceIn(0, (list.size - 1).coerceAtLeast(0)); errors = 0
+        Wheel.video = null
         load(true)
         AudioService.start(app!!)
+    }
+
+    private fun player(c: Context): org.videolan.libvlc.MediaPlayer = mp ?: org.videolan.libvlc.MediaPlayer(Vlc.lib(c)).also { p ->
+        mp = p
+        p.setEventListener { e ->
+            when (e.type) {
+                org.videolan.libvlc.MediaPlayer.Event.Playing -> {
+                    if (!prepared) { prepared = true; errors = 0; if (startAt > 0) { p.setTime(startAt); startAt = 0 } }
+                    changed()
+                }
+                org.videolan.libvlc.MediaPlayer.Event.LengthChanged -> { prepared = true; changed() }
+                org.videolan.libvlc.MediaPlayer.Event.Paused, org.videolan.libvlc.MediaPlayer.Event.Stopped -> changed()
+                org.videolan.libvlc.MediaPlayer.Event.EndReached -> main.post { ended() }
+                org.videolan.libvlc.MediaPlayer.Event.EncounteredError -> main.post {
+                    prepared = false
+                    errors++
+                    if (errors < tracks.size.coerceAtMost(5)) main.postDelayed({ next() }, 300) else changed()
+                }
+            }
+        }
     }
 
     private fun load(play: Boolean) {
         val c = app ?: return
         val t = current ?: return
-        try { mp?.release() } catch (_: Throwable) { }
+        val p = player(c)
         prepared = false
-        mp = MediaPlayer().apply {
-            setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            setOnPreparedListener { prepared = true; errors = 0; if (play && takeFocus()) it.start(); changed() }
-            setOnCompletionListener { ended() }
-            setOnErrorListener { _, _, _ ->
-                prepared = false
-                errors++
-                if (errors < tracks.size.coerceAtMost(5)) main.postDelayed({ next() }, 300) else changed()
-                true
-            }
-            try {
-                setDataSource(c, t.playUri)
-                prepareAsync()
-            } catch (_: Throwable) {
-                errors++
-                if (errors < tracks.size.coerceAtMost(5)) main.postDelayed({ next() }, 300)
-            }
+        try {
+            val o = Vlc.open(c, t, audioOnly = true)
+            p.media = o.media; o.media.release()
+            opened?.close(); opened = o
+            if (play && takeFocus()) p.play() else { p.play(); p.pause() }
+        } catch (_: Throwable) {
+            errors++
+            if (errors < tracks.size.coerceAtMost(5)) main.postDelayed({ next() }, 300)
         }
         changed()
     }
 
     fun toggle() {
         val p = mp ?: return
-        if (!prepared) return
-        if (p.isPlaying) p.pause() else if (takeFocus()) p.start()
+        if (p.isPlaying) p.pause() else if (takeFocus()) { Video.pause(); Wheel.video = null; p.play() }
         changed()
     }
 
     fun pause() { try { if (mp?.isPlaying == true) mp?.pause() } catch (_: Throwable) { }; changed() }
-    fun play() { try { if (prepared && takeFocus()) mp?.start() } catch (_: Throwable) { }; changed() }
+    fun play() { try { if (mp != null && takeFocus()) { Video.pause(); mp?.play() } } catch (_: Throwable) { }; changed() }
 
     fun next() {
         if (tracks.isEmpty()) return
@@ -115,14 +128,14 @@ object Music {
         load(true)
     }
 
-    fun seek(ms: Long) { try { if (prepared) mp?.seekTo(ms.toInt()) } catch (_: Throwable) { }; changed() }
+    fun seek(ms: Long) { try { if (prepared) mp?.setTime(ms.coerceAtLeast(0)) } catch (_: Throwable) { }; changed() }
 
     fun cycleRepeat() { repeat = (repeat + 1) % 3; changed() }
     fun toggleShuffle() { shuffle = !shuffle; changed() }
 
     private fun ended() {
         when {
-            repeat == REPEAT_ONE -> { seek(0); mp?.start() }
+            repeat == REPEAT_ONE -> load(true)
             shuffle || index + 1 < tracks.size -> next()
             repeat == REPEAT_ALL -> { index = 0; load(true) }
             else -> changed()
@@ -130,8 +143,9 @@ object Music {
     }
 
     fun stop() {
-        try { mp?.release() } catch (_: Throwable) { }
-        mp = null; prepared = false
+        try { mp?.stop() } catch (_: Throwable) { }
+        prepared = false; opened?.close(); opened = null
+        tracks = emptyList(); index = 0
         val am = app?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         @Suppress("DEPRECATION")
         if (Build.VERSION.SDK_INT >= 26) (focus as? AudioFocusRequest)?.let { am?.abandonAudioFocusRequest(it) } else am?.abandonAudioFocus(focusListener)
@@ -164,7 +178,7 @@ object Music {
     }
 
     /** Learning finished: back to the real state. */
-    fun releaseButtons() { updateSession(); if (mp == null) session?.isActive = false }
+    fun releaseButtons() { updateSession(); if (current == null) session?.isActive = false }
 
     private fun takeFocus(): Boolean {
         val c = app ?: return true
@@ -216,7 +230,7 @@ object Music {
     private fun updateSession() {
         val s = session ?: return
         val t = current
-        if (!s.isActive && mp != null) s.isActive = true
+        if (!s.isActive && t != null) s.isActive = true
         s.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_STOP)

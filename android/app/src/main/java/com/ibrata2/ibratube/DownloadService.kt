@@ -89,8 +89,8 @@ class DownloadService : Service() {
             addOption("-o", dir.absolutePath + "/%(title).120B.%(ext)s")
             when (job.mode) {
                 "mp3" -> { addOption("-f", "bestaudio/best"); addOption("-x"); addOption("--audio-format", "mp3"); addOption("--audio-quality", Prefs.mp3Quality) }
-                "best" -> { addOption("-f", "bv*+ba/b"); addOption("-S", "res,ext:mp4:m4a"); addOption("--merge-output-format", "mp4") }
-                else -> { addOption("-f", "bv*+ba/b"); addOption("-S", "res:${job.mode},ext:mp4:m4a"); addOption("--merge-output-format", "mp4") }
+                "best" -> { addOption("-f", "bv*+ba/b"); addOption("-S", "res,vcodec:h264,ext:mp4:m4a"); addOption("--merge-output-format", "mp4") }
+                else -> { addOption("-f", "bv*+ba/b"); addOption("-S", "res:${job.mode},vcodec:h264,ext:mp4:m4a"); addOption("--merge-output-format", "mp4") }
             }
         }
         var lastShown = 0L

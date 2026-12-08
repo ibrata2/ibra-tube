@@ -220,6 +220,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        if (!VideoActivity.showing) Video.pause()
         // leaving the app: a YouTube video that plays keeps going (the page is never paused here); nothing playing → no notification
         youtube.isPlaying { playing ->
             if (playing && Prefs.backgroundPlay) {
@@ -448,6 +449,7 @@ class MainActivity : Activity() {
         if (intent == null) return
         if (intent.getBooleanExtra("radioDemo", false)) { radio.demo = true; radio.section(false) }
         if (intent.getBooleanExtra("radioOnline", false)) radio.section(true)
+        intent.getStringExtra("yt")?.let { u -> youtube.web.loadUrl(u); youtube.web.postDelayed({ youtube.dump() }, 14000) }
         intent.getStringExtra("folder")?.let { f ->
             val page = if (intent.getStringExtra("tab") == "audio") audio else videos
             page.openFolder(java.io.File(f), intent.getIntExtra("play", -1))
@@ -570,8 +572,7 @@ class MainActivity : Activity() {
         if (uri != null && (Media.isVideo(j.mime) || Media.isAudio(j.mime))) {
             val item = Local.Item(j.title.ifEmpty { j.detail.substringBefore(" — ") }, false, uri = Uri.parse(uri), folder = "IBRA TUBE")
             if (Media.isVideo(j.mime)) {
-                VideoActivity.list = listOf(item); VideoActivity.index = 0
-                startActivity(Intent(this, VideoActivity::class.java))
+                show(0); Video.start(this, listOf(item), 0)
             } else { Music.start(this, listOf(item), 0); show(1) }
             return
         }

@@ -29,7 +29,8 @@ object NxCar {
 
     private val ids = arrayOf(
         "RadioModule.freq", "RadioModule.freqList", "RadioModule.collectionList", "RadioModule.searchState",
-        "RadioModule.powerOn", "AudioPolicyModule.handlePlayer", "AudioPolicyModule.requestActive",
+        "RadioModule.powerOn", "AudioPolicyModule.handlePlayer", "AudioPolicyModule.handlePlayerOnlyCallback",
+        "AudioPolicyModule.requestActive",
     )
 
     @Volatile private var remote: IBinder? = null
@@ -135,7 +136,8 @@ object NxCar {
     /** Messages of the service that matter app-wide: wheel buttons, another source taking over. */
     private fun onEvent(id: String, b: Bundle) {
         when (id) {
-            "AudioPolicyModule.handlePlayer" -> {
+            // the wheel's next / previous for an app's source (9): the service tells the listeners with this id
+            "AudioPolicyModule.handlePlayer", "AudioPolicyModule.handlePlayerOnlyCallback" -> {
                 val src = b.getInt("inputSource", b.getInt("targetSource", -1))
                 val st = b.getInt("status", b.getInt("cmd", -1))
                 if (src != mySource || src == 0) return
@@ -166,7 +168,7 @@ object NxCar {
 
         fun power(on: Boolean) {
             if (on) {
-                Music.pause()
+                Music.pause(); Video.pause()
                 int("RadioModule.powerOn", "value", 1)
                 active(SRC_RADIO, ST_PLAY)
             } else {

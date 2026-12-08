@@ -18,8 +18,8 @@ object Local {
     const val VIDEO = "video"
     const val AUDIO = "audio"
 
-    private val videoExt = setOf("mp4", "mkv", "avi", "mov", "3gp", "webm", "m4v", "ts", "flv", "wmv", "mpg", "mpeg", "vob", "m2ts", "mts", "divx", "asf")
-    private val audioExt = setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "wma", "amr", "mka", "ac3", "aiff", "ape")
+    private val videoExt = setOf("mp4", "mkv", "avi", "mov", "3gp", "webm", "m4v", "ts", "flv", "wmv", "mpg", "mpeg", "vob", "m2ts", "mts", "divx", "asf", "rmvb", "rm", "f4v", "ogv", "3g2", "dat", "m2v", "mxf")
+    private val audioExt = setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "wma", "amr", "mka", "ac3", "aiff", "ape", "dts", "mp2", "m4b", "oga", "wv", "tta", "mid", "midi", "caf", "spx")
 
     fun isKind(name: String, kind: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase()
