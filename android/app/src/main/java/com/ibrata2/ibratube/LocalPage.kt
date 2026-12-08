@@ -380,9 +380,9 @@ class LocalPage(private val a: Activity, private val kind: String) {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
             isClickable = true; setOnClickListener { click() }
         }.also { b.addView(it, LinearLayout.LayoutParams(dp(w), dp(w)).apply { marginEnd = dp(10) }) }
-        ctl("⏮", 26f, Color.parseColor("#2C2C33"), 70) { Music.prev() }
+        SkipIcon.on(ctl("", 26f, Color.parseColor("#2C2C33"), 70) { Music.prev() }, false)
         barPlay = ctl("▶", 32f, red, 84) { Music.toggle() }
-        ctl("⏭", 26f, Color.parseColor("#2C2C33"), 70) { Music.next() }
+        SkipIcon.on(ctl("", 26f, Color.parseColor("#2C2C33"), 70) { Music.next() }, true)
 
         val mid = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, dp(8), 0) }
         barTitle = text("", 19f, ink, true).apply { maxLines = 1; textDirection = View.TEXT_DIRECTION_FIRST_STRONG }

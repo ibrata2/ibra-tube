@@ -87,12 +87,12 @@ class VideoActivity : Activity() {
 
         val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_LTR }
         fun gap() = mid.addView(View(this), LinearLayout.LayoutParams(dp(28), 1))
-        mid.addView(big("⏮", 30f, Color.parseColor("#55FFFFFF")) { go(index - 1) }, LinearLayout.LayoutParams(dp(88), dp(88))); gap()
+        mid.addView(big("", 30f, Color.parseColor("#55FFFFFF")) { go(index - 1) }.also { SkipIcon.on(it, false) }, LinearLayout.LayoutParams(dp(88), dp(88))); gap()
         mid.addView(big("-10", 22f, Color.parseColor("#55FFFFFF")) { video.seekTo((video.currentPosition - 10000).coerceAtLeast(0)) }, LinearLayout.LayoutParams(dp(88), dp(88))); gap()
         playBtn = big("❚❚", 38f, red) { if (video.isPlaying) video.pause() else video.start() }
         mid.addView(playBtn, LinearLayout.LayoutParams(dp(120), dp(120))); gap()
         mid.addView(big("+10", 22f, Color.parseColor("#55FFFFFF")) { video.seekTo(video.currentPosition + 10000) }, LinearLayout.LayoutParams(dp(88), dp(88))); gap()
-        mid.addView(big("⏭", 30f, Color.parseColor("#55FFFFFF")) { go(index + 1) }, LinearLayout.LayoutParams(dp(88), dp(88)))
+        mid.addView(big("", 30f, Color.parseColor("#55FFFFFF")) { go(index + 1) }.also { SkipIcon.on(it, true) }, LinearLayout.LayoutParams(dp(88), dp(88)))
         c.addView(mid, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
 
         val bottom = LinearLayout(this).apply {
