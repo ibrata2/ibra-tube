@@ -45,3 +45,19 @@ class SkipIcon(private val next: Boolean) : Drawable() {
         }
     }
 }
+
+/** The power symbol, drawn by the app (⏻ is missing from the fonts of the head units). */
+class PowerIcon : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    override fun draw(c: Canvas) {
+        val b = bounds
+        val r = minOf(b.width(), b.height()) * 0.22f
+        val cx = b.exactCenterX(); val cy = b.exactCenterY() + r * 0.08f
+        paint.strokeWidth = r * 0.26f
+        c.drawArc(android.graphics.RectF(cx - r, cy - r, cx + r, cy + r), -60f, 300f, false, paint)
+        c.drawLine(cx, cy - r * 1.25f, cx, cy - r * 0.15f, paint)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
+    @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+}

@@ -37,6 +37,7 @@ class RadioPage(private val a: Activity) {
     private lateinit var stateText: TextView
     private lateinit var dial: SeekBar
     private lateinit var powerBtn: TextView
+    private val powerBg by lazy { round(red, 20) }
     private lateinit var favBtn: TextView
     private lateinit var scanBtn: TextView
     private lateinit var tabFav: TextView
@@ -107,7 +108,8 @@ class RadioPage(private val a: Activity) {
         fun key(v: View, w: Int) = keys.addView(v, LinearLayout.LayoutParams(dp(w), dp(84)).apply { marginStart = dp(5); marginEnd = dp(5) })
         key(btn("", 24f, Color.parseColor("#2C2C33")) { seek(false) }.also { SkipIcon.on(it, false) }, 92)
         key(btn("−", 40f, Color.parseColor("#2C2C33")) { step(false) }, 84)
-        powerBtn = btn("⏻", 38f, red) { power() }
+        powerBtn = btn("", 38f, red) { power() }
+        powerBtn.background = android.graphics.drawable.LayerDrawable(arrayOf(powerBg, PowerIcon()))
         key(powerBtn, 104)
         key(btn("+", 40f, Color.parseColor("#2C2C33")) { step(true) }, 84)
         key(btn("", 24f, Color.parseColor("#2C2C33")) { seek(true) }.also { SkipIcon.on(it, true) }, 92)
@@ -168,10 +170,10 @@ class RadioPage(private val a: Activity) {
         stateText.text = when {
             !demo && !NxCar.available -> L.t("يتصل براديو السيارة…", "Connecting to the car radio…")
             searching -> L.t("جاري البحث عن المحطات…", "Searching for stations…")
-            !on -> L.t("الراديو مطفي — اضغط ⏻ للتشغيل", "Radio off — tap ⏻ to turn it on")
+            !on -> L.t("الراديو مطفي — اضغط زر التشغيل الأحمر", "Radio off — tap the power button")
             else -> L.t("راديو السيارة · FM فقط بهذا الجهاز", "Car radio · this unit has FM only")
         }
-        (powerBtn.background as GradientDrawable).setColor(if (on) red else Color.parseColor("#2C2C33"))
+        powerBg.setColor(if (on) red else Color.parseColor("#2C2C33"))
         val isFav = f in favs()
         favBtn.text = (if (isFav) "♥  " else "♡  ") + L.t("مفضلة", "Favourite")
         (favBtn.background as GradientDrawable).setColor(if (isFav) red else Color.parseColor("#2C2C33"))
