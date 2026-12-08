@@ -137,7 +137,7 @@ jobs:
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings ; sleep 3 ; adb exec-out screencap -p > shots/8-settings.png
-          adb shell input swipe 512 520 512 140 400 ; sleep 1 ; adb shell input swipe 512 520 512 140 400 ; sleep 2 ; adb exec-out screencap -p > shots/8b-settings-wheel.png
+          adb shell input swipe 512 520 512 140 400 ; sleep 2 ; adb exec-out screencap -p > shots/8b-settings-wheel.png
           adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
           adb logcat -d | grep -iE "ibratube|MediaPlayer|VideoView|OMX" | tail -80 > shots/log.txt || true
           adb shell getprop ro.build.version.release >> shots/run.log
