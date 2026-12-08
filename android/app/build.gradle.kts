@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "com.ibrata2.ibratube"
-        minSdk = 29
+        minSdk = 21  // car head units often run old Android (5 to 9)
         targetSdk = 35
         versionCode = appCode
         versionName = appVersion
@@ -64,6 +64,14 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
+    // a call that is newer than Android 5 without a version check stops the build (it would crash on an old head unit)
+    lint {
+        fatal += "NewApi"
+        checkReleaseBuilds = true
+        abortOnError = true
+        textReport = true
+        textOutput = file("${rootDir}/../lint.txt")
+    }
 }
 
 val ytdl = "0.18.1"

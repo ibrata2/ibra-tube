@@ -55,8 +55,8 @@ object Local {
             if (!seen.add(key)) return
             out += Drive(name, icon, dir)
         }
-        try {
-            val sm = ctx.getSystemService(StorageManager::class.java)
+        if (Build.VERSION.SDK_INT >= 24) try {
+            val sm = ctx.getSystemService(Context.STORAGE_SERVICE) as StorageManager
             for (v in sm.storageVolumes) {
                 if (v.state != Environment.MEDIA_MOUNTED && v.state != Environment.MEDIA_MOUNTED_READ_ONLY) continue
                 val dir: File? = if (Build.VERSION.SDK_INT >= 30) v.directory else try {
@@ -68,6 +68,16 @@ object Local {
                     desc.contains("usb", true) || desc.contains("udisk", true) -> add(desc.ifEmpty { L.t("فلاش USB", "USB drive") }, "💾", dir)
                     else -> add(desc.ifEmpty { L.t("كارت الذاكرة", "Memory card") }, "💽", dir)
                 }
+            }
+        } catch (_: Throwable) { }
+        // old Android: the device memory first, then the app folders on each card / flash tell where they are mounted
+        @Suppress("DEPRECATION")
+        add(L.t("ذاكرة الجهاز", "Device memory"), "📱", Environment.getExternalStorageDirectory())
+        try {
+            ctx.getExternalFilesDirs(null).drop(1).filterNotNull().forEach { f ->
+                val root = f.absolutePath.substringBefore("/Android/")
+                val usb = root.contains("usb", true) || root.contains("udisk", true)
+                add(if (usb) L.t("فلاش USB", "USB drive") else L.t("كارت الذاكرة", "Memory card"), if (usb) "💾" else "💽", File(root))
             }
         } catch (_: Throwable) { }
         // head units often mount a flash drive in places the system list doesn't name
@@ -123,20 +133,26 @@ object Local {
     /** The files of one folder of the media index (or all of them when bucket is null). */
     fun everything(ctx: Context, kind: String, bucket: String?): List<Item> {
         val out = mutableListOf<Item>()
-        val volumes = try { MediaStore.getExternalVolumeNames(ctx) } catch (_: Throwable) { setOf(MediaStore.VOLUME_EXTERNAL) }
+        val volumes: Collection<String> = if (Build.VERSION.SDK_INT >= 29) try { MediaStore.getExternalVolumeNames(ctx) } catch (_: Throwable) { setOf("external") } else setOf("external")
         for (vol in volumes) {
             val base = if (kind == VIDEO) MediaStore.Video.Media.getContentUri(vol) else MediaStore.Audio.Media.getContentUri(vol)
-            val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
-                MediaStore.MediaColumns.DURATION, MediaStore.MediaColumns.BUCKET_ID, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
-            val where = if (bucket != null) MediaStore.MediaColumns.BUCKET_ID + "=?" else null
-            val args = if (bucket != null) arrayOf(bucket) else null
+            // plain column names: on old Android the audio table has no folder columns, the file path tells the folder
+            val modern = Build.VERSION.SDK_INT >= 29 || kind == VIDEO
+            val cols = if (modern) arrayOf("_id", "_display_name", "_size", "duration", "bucket_id", "bucket_display_name")
+                       else arrayOf("_id", "_display_name", "_size", "duration", "_data")
+            val where = if (bucket != null && modern) "bucket_id=?" else null
+            val args = if (bucket != null && modern) arrayOf(bucket) else null
             try {
-                ctx.contentResolver.query(base, cols, where, args, MediaStore.MediaColumns.DISPLAY_NAME)?.use { c ->
+                ctx.contentResolver.query(base, cols, where, args, "_display_name")?.use { c ->
                     while (c.moveToNext()) {
                         val id = c.getLong(0)
+                        val b: String?; val f: String
+                        if (modern) { b = c.getString(4); f = c.getString(5) ?: "" }
+                        else { val parent = File(c.getString(4) ?: "").parentFile; b = parent?.absolutePath; f = parent?.name ?: "" }
+                        if (bucket != null && b != bucket) continue
                         out += Item(
                             name = c.getString(1) ?: "?", isDir = false, uri = ContentUris.withAppendedId(base, id),
-                            size = c.getLong(2), duration = c.getLong(3), bucket = c.getString(4), folder = c.getString(5) ?: "",
+                            size = c.getLong(2), duration = c.getLong(3), bucket = b, folder = f,
                         )
                     }
                 }
@@ -152,6 +168,15 @@ object Local {
     }
     private val none = mutableSetOf<String>()
 
+    /** Old Android: a frame from the second second of the video, made small. */
+    private fun frame(ctx: Context, item: Item): Bitmap? {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            if (item.file != null) r.setDataSource(item.file.absolutePath) else r.setDataSource(ctx, item.uri)
+            r.getFrameAtTime(2_000_000)?.let { Bitmap.createScaledBitmap(it, 320, (320 * it.height / it.width.coerceAtLeast(1)).coerceAtLeast(1), true) }
+        } catch (_: Throwable) { null } finally { try { r.release() } catch (_: Throwable) { } }
+    }
+
     fun cachedThumb(item: Item): Bitmap? = cache.get(item.key)
     fun hasNoThumb(item: Item) = item.key in none
 
@@ -160,9 +185,9 @@ object Local {
         if (item.key in none) return null
         val b: Bitmap? = try {
             when {
-                item.uri != null -> ctx.contentResolver.loadThumbnail(item.uri, Size(320, 180), null)
+                item.uri != null && Build.VERSION.SDK_INT >= 29 -> ctx.contentResolver.loadThumbnail(item.uri, Size(320, 180), null)
                 item.file != null && Build.VERSION.SDK_INT >= 29 -> ThumbnailUtils.createVideoThumbnail(item.file, Size(320, 180), null)
-                else -> null
+                else -> frame(ctx, item)
             }
         } catch (_: Throwable) { null }
         if (b != null) cache.put(item.key, b) else synchronized(none) { none += item.key }

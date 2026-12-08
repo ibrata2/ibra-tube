@@ -31,7 +31,7 @@ jobs:
           ANDROID_KEY_ALIAS: ibra
           ANDROID_KEY_PASSWORD: c18f44f671bb7a6353c8218d
         run: |
-          gradle assembleRelease --no-daemon -PappVersion=1.0.${{ github.run_number }} -PappCode=${{ github.run_number }}
+          gradle lintVitalRelease assembleRelease --no-daemon -PappVersion=1.0.${{ github.run_number }} -PappCode=${{ github.run_number }}
           out=app/build/outputs/apk/release
           ls -la $out
           mkdir -p ../build
@@ -42,6 +42,13 @@ jobs:
         with:
           name: test-apk
           path: test/*
+      - name: Save the lint report
+        if: failure()
+        run: |
+          mkdir -p /tmp/l && cp lint.txt /tmp/l/ 2>/dev/null || echo "no lint report" > /tmp/l/lint.txt
+          cd /tmp/l && git init -q -b lint && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm lint
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lint
       - uses: actions/upload-artifact@v4
         with:
           name: ibra-tube-apk
@@ -74,8 +81,12 @@ jobs:
     if: github.ref == 'refs/heads/dev'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [22, 30]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -96,19 +107,19 @@ jobs:
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin 1024x600
           script: |
             mkdir -p shots
             adb root ; sleep 3 ; adb shell "setprop persist.sys.locale ar-IQ; stop; start" ; sleep 20 ; adb wait-for-device ; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done ; sleep 10
-            adb shell wm density 160 ; adb shell settings put system user_rotation 1
+            adb shell wm density 160 || true ; adb shell settings put system user_rotation 1 || true
             adb shell mkdir -p /sdcard/Movies/Trips /sdcard/Music/Songs
             adb push media/*.mp4 /sdcard/Movies/Trips/ ; adb push media/*.mp3 /sdcard/Music/Songs/
             adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done' ; sleep 5
-            adb install -g apk/test-x86_64.apk
-            adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow
+            adb install -g apk/test-x86_64.apk || adb install apk/test-x86_64.apk
+            adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow || true
             adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos ; sleep 12 ; adb exec-out screencap -p > shots/1-videos-all.png
             adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /storage/emulated/0/Movies/Trips ; sleep 5 ; adb exec-out screencap -p > shots/2-videos-folder.png
             adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio ; sleep 5 ; adb exec-out screencap -p > shots/3-audio-all.png
@@ -126,6 +137,6 @@ jobs:
         if: always()
         run: |
           cd shots 2>/dev/null || exit 0
-          git init -q -b shots && git add -A
+          git init -q -b shots-${{ matrix.api }} && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -qm "screenshots ${{ github.run_number }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-${{ matrix.api }}

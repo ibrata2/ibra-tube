@@ -129,7 +129,10 @@ class MainActivity : Activity() {
         root.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         setContentView(root)
 
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+        // Android 6 to 9: downloads are written straight into the Download folder
+        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28 && !Compat.granted(this, Manifest.permission.WRITE_EXTERNAL_STORAGE))
+            requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE), 7)
+        if (Build.VERSION.SDK_INT >= 33 && !Compat.granted(this, Manifest.permission.POST_NOTIFICATIONS))
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         PlaybackService.onStop = { runOnUiThread { youtube.pause() } }
         show(Prefs.lastTab.coerceIn(0, pages.size - 1))

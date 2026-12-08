@@ -1,5 +1,6 @@
 package com.ibrata2.ibratube
 
+import android.os.Build
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,9 +16,11 @@ class App : Application() {
         super.onCreate()
         Prefs.init(this)
         Downloads.load(this)
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(Engine.CHANNEL, L.t("التحميلات", "Downloads"), NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(Engine.CHANNEL_DONE, L.t("اكتمال التحميل", "Finished downloads"), NotificationManager.IMPORTANCE_DEFAULT))
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = Compat.notifications(this)
+            nm.createNotificationChannel(NotificationChannel(Engine.CHANNEL, L.t("التحميلات", "Downloads"), NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(Engine.CHANNEL_DONE, L.t("اكتمال التحميل", "Finished downloads"), NotificationManager.IMPORTANCE_DEFAULT))
+        }
         Engine.start(this)
     }
 }

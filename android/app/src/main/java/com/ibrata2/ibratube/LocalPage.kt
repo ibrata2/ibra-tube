@@ -249,12 +249,13 @@ class LocalPage(private val a: Activity, private val kind: String) {
 
     private fun perms(): Array<String> = if (Build.VERSION.SDK_INT >= 33)
         arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO)
+    else if (Build.VERSION.SDK_INT < 29) arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
     else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 
     fun hasPermission(): Boolean {
         if (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) return true
         val need = if (Build.VERSION.SDK_INT >= 33) (if (video) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_MEDIA_AUDIO) else Manifest.permission.READ_EXTERNAL_STORAGE
-        return a.checkSelfPermission(need) == PackageManager.PERMISSION_GRANTED
+        return Compat.granted(a, need)
     }
 
     /** allFiles: the folder couldn't be read even with the permission → ask for access to all files (flash drives). */
@@ -291,11 +292,11 @@ class LocalPage(private val a: Activity, private val kind: String) {
             }
             return
         }
-        a.requestPermissions(perms(), 7)
+        if (Build.VERSION.SDK_INT >= 23) a.requestPermissions(perms(), 7)
     }
 
     /** The phone already said no once (Android won't ask again): go to the settings instead. */
-    private fun hasRuntimeAnswer() = perms().all { a.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    private fun hasRuntimeAnswer() = perms().all { Compat.granted(a, it) }
 
     // ---------- the grid ----------
 

@@ -28,7 +28,7 @@ class DownloadService : Service() {
         @Volatile var currentId: String? = null
 
         fun start(ctx: Context) {
-            ctx.startForegroundService(Intent(ctx, DownloadService::class.java))
+            Compat.startService(ctx, Intent(ctx, DownloadService::class.java))
         }
 
         fun cancel(ctx: Context, job: Job) {
@@ -52,7 +52,7 @@ class DownloadService : Service() {
             thread(name = "downloads") {
                 try { loop() } finally {
                     running = false
-                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    Compat.stopForeground(this)
                     stopSelf()
                 }
             }
@@ -148,8 +148,8 @@ class DownloadService : Service() {
         job.detail = ""
         Downloads.changed()
         if (!Prefs.notify) return
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.notify(job.id.hashCode(), Notification.Builder(this, Engine.CHANNEL_DONE)
+        val nm = Compat.notifications(this)
+        nm.notify(job.id.hashCode(), Compat.builder(this, Engine.CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_notify).setContentTitle(L.t("فشل التحميل", "Download failed"))
             .setContentText(message).setStyle(Notification.BigTextStyle().bigText(message))
             .setContentIntent(openApp()).setAutoCancel(true).build())
@@ -157,20 +157,20 @@ class DownloadService : Service() {
 
     private fun done(job: Job) {
         if (!Prefs.notify) return
-        val nm = getSystemService(NotificationManager::class.java)
+        val nm = Compat.notifications(this)
         val open = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(job.uri), job.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        val pi = PendingIntent.getActivity(this, job.id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        nm.notify(job.id.hashCode(), Notification.Builder(this, Engine.CHANNEL_DONE)
+        val pi = PendingIntent.getActivity(this, job.id.hashCode(), open, Compat.IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        nm.notify(job.id.hashCode(), Compat.builder(this, Engine.CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_notify).setContentTitle(L.t("اكتمل التحميل", "Download complete"))
             .setContentText(job.title).setContentIntent(pi).setAutoCancel(true).build())
     }
 
     private fun update(job: Job) {
-        getSystemService(NotificationManager::class.java).notify(1, notification(job.title.ifEmpty { job.url }, job.progress))
+        Compat.notifications(this).notify(1, notification(job.title.ifEmpty { job.url }, job.progress))
     }
 
     private fun notification(text: String, progress: Float): Notification =
-        Notification.Builder(this, Engine.CHANNEL)
+        Compat.builder(this, Engine.CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(L.t("جاري التحميل", "Downloading"))
             .setContentText(text)
@@ -180,7 +180,7 @@ class DownloadService : Service() {
             .build()
 
     private fun openApp(): PendingIntent =
-        PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), Compat.IMMUTABLE)
 }
 
 fun mimeOf(name: String): String =
@@ -231,19 +231,7 @@ fun withRealType(f: File): File {
     return if (f.renameTo(named)) named else f
 }
 
-/** Copies a finished file into Downloads/IBRA TUBE (no storage permission needed). */
-fun publishFile(ctx: Context, file: File, mime: String): Uri {
-    val values = ContentValues().apply {
-        put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-        put(MediaStore.MediaColumns.MIME_TYPE, mime)
-        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + DownloadService.FOLDER)
-        put(MediaStore.MediaColumns.IS_PENDING, 1)
-    }
-    val r = ctx.contentResolver
-    val uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("MediaStore")
-    r.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out, 256 * 1024) } }
-    values.clear()
-    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-    r.update(uri, values, null, null)
-    return uri
-}
+/** Copies a finished file into Downloads/IBRA TUBE. */
+fun publishFile(ctx: Context, file: File, mime: String): Uri =
+    Compat.publish(ctx, file, file.name, mime, Environment.DIRECTORY_DOWNLOADS,
+        if (Build.VERSION.SDK_INT >= 29) MediaStore.Downloads.EXTERNAL_CONTENT_URI else MediaStore.Files.getContentUri("external"))

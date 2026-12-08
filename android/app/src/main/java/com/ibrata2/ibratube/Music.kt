@@ -33,7 +33,7 @@ object Music {
     private var prepared = false
     private var app: Context? = null
     private var session: MediaSession? = null
-    private var focus: AudioFocusRequest? = null
+    private var focus: Any? = null  // AudioFocusRequest on Android 8+
     private var errors = 0
     private var resumeOnGain = false
     private val main = Handler(Looper.getMainLooper())
@@ -129,26 +129,34 @@ object Music {
     fun stop() {
         try { mp?.release() } catch (_: Throwable) { }
         mp = null; prepared = false
-        focus?.let { f -> app?.getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(f) }
+        val am = app?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= 26) (focus as? AudioFocusRequest)?.let { am?.abandonAudioFocusRequest(it) } else am?.abandonAudioFocus(focusListener)
         session?.isActive = false
         changed()
     }
 
     // ---------- the car's sound: other apps (navigation, calls) take it for a moment ----------
 
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> { resumeOnGain = false; pause() }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { resumeOnGain = playing; pause() }
+            AudioManager.AUDIOFOCUS_GAIN -> if (resumeOnGain) { resumeOnGain = false; play() }
+        }
+    }
+
     private fun takeFocus(): Boolean {
         val c = app ?: return true
-        val am = c.getSystemService(AudioManager::class.java)
-        val req = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setOnAudioFocusChangeListener { change ->
-                when (change) {
-                    AudioManager.AUDIOFOCUS_LOSS -> { resumeOnGain = false; pause() }
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { resumeOnGain = playing; pause() }
-                    AudioManager.AUDIOFOCUS_GAIN -> if (resumeOnGain) { resumeOnGain = false; play() }
-                }
-            }.build().also { focus = it }
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         ensureSession(c)
+        if (Build.VERSION.SDK_INT < 26) {
+            @Suppress("DEPRECATION")
+            return am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        }
+        val req = (focus as? AudioFocusRequest) ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setOnAudioFocusChangeListener(focusListener).build().also { focus = it }
         return am.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_FAILED
     }
 
@@ -195,19 +203,18 @@ class AudioService : Service() {
     companion object {
         private var running = false
         fun start(ctx: Context) {
-            try { ctx.startForegroundService(Intent(ctx, AudioService::class.java)) } catch (_: Throwable) { }
+            Compat.startService(ctx, Intent(ctx, AudioService::class.java))
         }
         fun refresh(ctx: Context) {
-            if (running) try { ctx.getSystemService(android.app.NotificationManager::class.java).notify(3, build(ctx)) } catch (_: Throwable) { }
+            if (running) try { Compat.notifications(ctx).notify(3, build(ctx)) } catch (_: Throwable) { }
         }
 
         fun build(ctx: Context): Notification {
             val t = Music.current
-            fun act(icon: Int, label: String, action: String, code: Int) = Notification.Action.Builder(
-                android.graphics.drawable.Icon.createWithResource(ctx, icon), label,
-                PendingIntent.getService(ctx, code, Intent(ctx, AudioService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)).build()
-            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).putExtra("tab", "audio"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            return Notification.Builder(ctx, Engine.CHANNEL)
+            fun act(icon: Int, label: String, action: String, code: Int) = Compat.action(ctx, icon, label,
+                PendingIntent.getService(ctx, code, Intent(ctx, AudioService::class.java).setAction(action), Compat.IMMUTABLE))
+            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).putExtra("tab", "audio"), Compat.IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            return Compat.builder(ctx, Engine.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(t?.name?.substringBeforeLast('.') ?: "IBRA TUBE")
                 .setContentText(t?.folder ?: "")
@@ -232,7 +239,7 @@ class AudioService : Service() {
             "next" -> Music.next()
             "stop" -> {
                 Music.stop(); running = false
-                stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+                Compat.stopForeground(this); stopSelf()
                 return START_NOT_STICKY
             }
         }

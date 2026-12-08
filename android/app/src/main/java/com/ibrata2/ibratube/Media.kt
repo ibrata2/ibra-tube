@@ -1,6 +1,6 @@
 package com.ibrata2.ibratube
 
-import android.content.ContentValues
+import android.os.Build
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -16,22 +16,21 @@ object Media {
 
     /** A copy of the video in the gallery (Movies/IBRA TUBE). */
     fun toGallery(ctx: Context, uri: Uri, name: String, mime: String): Uri {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/" + DownloadService.FOLDER)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val r = ctx.contentResolver
-        val out = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: error("MediaStore")
-        r.openOutputStream(out)!!.use { o -> r.openInputStream(uri)!!.use { it.copyTo(o, 256 * 1024) } }
-        values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        r.update(out, values, null, null)
-        return out
+        val tmp = File(ctx.cacheDir, "gallery-" + System.nanoTime())
+        try {
+            ctx.contentResolver.openInputStream(uri)!!.use { i -> tmp.outputStream().use { i.copyTo(it, 256 * 1024) } }
+            return Compat.publish(ctx, tmp, name, mime, Environment.DIRECTORY_MOVIES, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+        } finally { tmp.delete() }
     }
 
-    fun thumbnail(ctx: Context, uri: Uri): Bitmap? =
-        try { ctx.contentResolver.loadThumbnail(uri, Size(240, 240), null) } catch (_: Throwable) { null }
+    fun thumbnail(ctx: Context, uri: Uri): Bitmap? = try {
+        if (Build.VERSION.SDK_INT >= 29) ctx.contentResolver.loadThumbnail(uri, Size(240, 240), null)
+        else {
+            val r = android.media.MediaMetadataRetriever()
+            try { r.setDataSource(ctx, uri); r.getFrameAtTime(1_000_000)?.let { Bitmap.createScaledBitmap(it, 240, 240 * it.height / it.width.coerceAtLeast(1), true) } }
+            finally { try { r.release() } catch (_: Throwable) { } }
+        }
+    } catch (_: Throwable) { null }
 
     /** Video or sound → MP3 with the FFmpeg that comes with the download engine. Returns the MP3 (in the cache). */
     fun toMp3(ctx: Context, uri: Uri, name: String): File {
