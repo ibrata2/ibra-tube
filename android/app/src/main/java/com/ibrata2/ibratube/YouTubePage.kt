@@ -22,6 +22,7 @@ class YouTubePage(private val activity: Activity, private val onUrl: (String?) -
     val web = WebView(activity)
     private var fullscreen: View? = null
     private var fullscreenDone: WebChromeClient.CustomViewCallback? = null
+    private var chrome: WebChromeClient? = null
 
     /** YouTube stops its video when the page is hidden: the page is told it is always visible. */
     private val keepPlaying = """
@@ -64,7 +65,7 @@ class YouTubePage(private val activity: Activity, private val onUrl: (String?) -
             }
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) { onUrl(url) }
         }
-        web.webChromeClient = object : WebChromeClient() {
+        chrome = object : WebChromeClient() {
             // the video's full-screen button
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 fullscreen = view; fullscreenDone = callback
@@ -78,6 +79,7 @@ class YouTubePage(private val activity: Activity, private val onUrl: (String?) -
                 activity.window.decorView.systemUiVisibility = 0
             }
         }
+        web.webChromeClient = chrome
         web.loadUrl(Prefs.youtubeHome)
     }
 
@@ -85,7 +87,7 @@ class YouTubePage(private val activity: Activity, private val onUrl: (String?) -
 
     /** Back inside the site (or out of full screen); false when there is nowhere to go back to. */
     fun back(): Boolean {
-        if (fullscreen != null) { web.webChromeClient?.onHideCustomView(); return true }
+        if (fullscreen != null) { chrome?.onHideCustomView(); return true }
         if (web.canGoBack()) { web.goBack(); return true }
         return false
     }
