@@ -31,7 +31,8 @@ jobs:
           ANDROID_KEY_ALIAS: ibra
           ANDROID_KEY_PASSWORD: c18f44f671bb7a6353c8218d
         run: |
-          gradle lintVitalRelease assembleRelease --no-daemon -PappVersion=1.0.${{ github.run_number }} -PappCode=${{ github.run_number }}
+          set -o pipefail
+          gradle lintVitalRelease assembleRelease --no-daemon -PappVersion=1.0.${{ github.run_number }} -PappCode=${{ github.run_number }} 2>&1 | tee ../build.log
           out=app/build/outputs/apk/release
           ls -la $out
           mkdir -p ../build
@@ -46,6 +47,9 @@ jobs:
         if: failure()
         run: |
           mkdir -p /tmp/l && cp lint.txt /tmp/l/ 2>/dev/null || echo "no lint report" > /tmp/l/lint.txt
+          grep -E "^e: |error:|Error|FAILED|What went wrong" -A12 build.log | head -300 > /tmp/l/build-errors.txt || true
+          tail -150 build.log > /tmp/l/build-tail.txt || true
+          find android -name "lint-results*.txt" -exec cp {} /tmp/l/ \; || true
           cd /tmp/l && git init -q -b lint && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -qm lint
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lint
