@@ -19,7 +19,7 @@ import android.widget.Toast
 
 /** The car's own FM/AM radio (local, no internet). Android lets only the head unit's built-in radio app drive the
  * tuner, so this page finds that app and opens it with one big button. */
-class RadioPage(private val a: Activity) {
+class RadioLauncher(private val a: Activity) {
     private val card = Color.parseColor("#1A1A1F")
     private val line = Color.parseColor("#2C2C33")
     private val ink = Color.parseColor("#F2F2F4")

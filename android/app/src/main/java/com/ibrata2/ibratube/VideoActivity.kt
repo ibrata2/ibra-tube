@@ -179,7 +179,7 @@ class VideoActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); Wheel.video = wheel }
+    override fun onResume() { super.onResume(); Wheel.video = wheel; NxCar.mediaStarted() }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = Wheel.key(event) || super.dispatchKeyEvent(event)
 
@@ -195,6 +195,7 @@ class VideoActivity : Activity() {
     override fun onPause() {
         super.onPause()
         if (Wheel.video === wheel) Wheel.video = null
+        NxCar.mediaPaused()
         if (!::video.isInitialized) return
         if (video.duration > 0) save()
         video.pause()

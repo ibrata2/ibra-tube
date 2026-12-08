@@ -46,7 +46,10 @@ object Music {
 
     fun watch(l: () -> Unit) { listeners.add(l) }
     fun unwatch(l: () -> Unit) { listeners.remove(l) }
+    private var wasPlaying = false
     private fun changed() {
+        val now = playing
+        if (now != wasPlaying) { wasPlaying = now; if (now) NxCar.mediaStarted() else NxCar.mediaPaused() }
         main.post { listeners.toList().forEach { it() } }
         updateSession()
         app?.let { AudioService.refresh(it) }

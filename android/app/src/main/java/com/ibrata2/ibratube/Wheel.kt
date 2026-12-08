@@ -96,10 +96,11 @@ object Wheel {
         run(mapped); return true
     }
 
-    fun press(code: Int): Boolean {
-        // the same press often arrives twice (activity + media session): keep one
+    fun press(code: Int, source: String? = null): Boolean {
+        if (source != null) lastSource = source
+        // the same press often arrives twice (key + media session + car service): keep one
         val now = System.currentTimeMillis()
-        if (code == lastKey && now - lastTime < 250) return true
+        if (code == lastKey && now - lastTime < 700) return true
         lastKey = code; lastTime = now
         learning?.let { learning = null; it(code); return true }
         if (!enabled) return false
@@ -110,6 +111,15 @@ object Wheel {
 
     fun run(a: Int) {
         video?.let { it(a); return }
+        // the radio of the head unit is playing: next / previous station
+        if (NxCar.mySource == NxCar.SRC_RADIO && NxCar.Radio.on) {
+            when (a) {
+                NEXT -> if (mode == "seek") NxCar.Radio.seek(true) else NxCar.Radio.next(true)
+                PREV -> if (mode == "seek") NxCar.Radio.seek(false) else NxCar.Radio.next(false)
+                TOGGLE -> NxCar.Radio.power(false)
+            }
+            return
+        }
         if (Music.current == null) return
         when (a) {
             NEXT -> if (mode == "seek") Music.seek(Music.position + 10_000) else Music.next()

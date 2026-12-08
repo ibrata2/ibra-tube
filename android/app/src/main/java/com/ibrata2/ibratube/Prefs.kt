@@ -46,4 +46,8 @@ object Prefs {
     var lastTab: Int
         get() = p.getInt("tab", 0)
         set(v) = p.edit().putInt("tab", v).apply()
+    /** The last radio station (8750 = 87.50 MHz). */
+    var radioFreq: Int
+        get() = p.getInt("radioFreq", 8750)
+        set(v) = p.edit().putInt("radioFreq", v).apply()
 }

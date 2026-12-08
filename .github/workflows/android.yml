@@ -133,6 +133,7 @@ jobs:
           adb shell input tap 512 160 ; sleep 1 ; adb exec-out screencap -p > shots/6-video-controls.png
           adb shell input keyevent KEYCODE_BACK ; sleep 2
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioDemo true ; sleep 3 ; adb exec-out screencap -p > shots/7d-radio-full.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube ; sleep 15 ; adb exec-out screencap -p > shots/7b-youtube.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png
