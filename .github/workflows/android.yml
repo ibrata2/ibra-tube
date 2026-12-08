@@ -43,6 +43,15 @@ jobs:
         with:
           name: test-apk
           path: test/*
+      - name: Look up radio station names online (report only)
+        if: github.ref == 'refs/heads/dev'
+        continue-on-error: true
+        working-directory: android
+        run: |
+          gradle testReleaseUnitTest --no-daemon --tests com.ibrata2.ibratube.RadioNamesTest -i 2>&1 | tail -80 || true
+          mkdir -p /tmp/r && cp ../radio-names.txt /tmp/r/ 2>/dev/null || echo "no output" > /tmp/r/radio-names.txt
+          cd /tmp/r && git init -q -b radio && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm radio
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" radio
       - name: Save the lint report
         if: failure()
         run: |
