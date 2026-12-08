@@ -161,7 +161,7 @@ object NxCar {
         val freq: Int get() = state["RadioModule.freq"]?.getInt("value", 0)?.takeIf { it > 0 } ?: Prefs.radioFreq
         val on: Boolean get() = state["RadioModule.powerOn"]?.getInt("value", 0) == 1
         val searching: Boolean get() = state["RadioModule.searchState"]?.getInt("value", 0) == 1
-        val found: List<Int> get() = state["RadioModule.freqList"]?.getIntegerArrayList("value")?.filter { it > 0 }?.sorted() ?: emptyList()
+        val found: List<Int> get() = state["RadioModule.freqList"]?.getIntegerArrayList("value")?.filter { it > 0 && it !in Prefs.radioHidden }?.sorted() ?: emptyList()
         val favorites: List<Int> get() = state["RadioModule.collectionList"]?.getIntegerArrayList("value")?.filter { it > 0 } ?: emptyList()
 
         fun power(on: Boolean) {

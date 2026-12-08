@@ -84,6 +84,8 @@ jobs:
             • 🎵 صوتيات — تشغّل الأغاني من الذاكرة أو الفلاش، وتكمل بالخلفية، وتشتغل بأزرار الستيرن
             • ▶ يوتيوب — تصفّح وشاهد وحمّل
             • ⬇ المحمّل — الصق أي رابط وحمّل بالجودة اللي تريدها
+            • 📻 الراديو — FM من الاريل: كتابة أسماء المحطات، بحث أونلاين عن إذاعات مدينتك وحفظها بالمفضلة، وحذف المحطات غير المرغوبة
+            • 🌐 إذاعات أونلاين — قسم منفصل داخل الراديو لإذاعات العراق والدول العربية (يحتاج إنترنت)
 
             موقع البرامج: https://ibraprogram.netlify.app/
             تيليجرام: https://t.me/ibraprogram
@@ -143,6 +145,8 @@ jobs:
           adb shell input keyevent KEYCODE_BACK ; sleep 2
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio ; sleep 3 ; adb exec-out screencap -p > shots/7a-radio.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioDemo true ; sleep 3 ; adb exec-out screencap -p > shots/7d-radio-full.png
+          adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioOnline true ; sleep 3 ; adb exec-out screencap -p > shots/7e-online-warning.png
+          adb shell input keyevent KEYCODE_BACK ; sleep 12 ; adb exec-out screencap -p > shots/7f-online-iraq.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube ; sleep 15 ; adb exec-out screencap -p > shots/7b-youtube.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files ; sleep 3 ; adb exec-out screencap -p > shots/7c-files.png
           adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader ; sleep 4 ; adb exec-out screencap -p > shots/7-downloader.png

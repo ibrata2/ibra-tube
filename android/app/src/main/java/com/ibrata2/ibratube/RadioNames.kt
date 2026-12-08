@@ -60,7 +60,8 @@ object RadioNames {
         val m = Regex("(?i)" + Regex.escape(city) + "[^0-9]{0,40}?(\\d{2,3}(?:[.,]\\d{1,2})?)\\s*(?:MHz|FM)").find(text) ?: return null
         val f = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
         if (f < 87.5 || f > 108.0) return null
-        return Station(name, Math.round(f * 100).toInt())
+        val nice = name.replace(Regex("(?i)\\s*(transmitters?|frequenc(y|ies))\\s*$"), "").trim().ifEmpty { slug }
+        return Station(nice, Math.round(f * 100).toInt())
     }
 
     /** All the FM stations of a city with a frequency, sorted. progress(done, total). */

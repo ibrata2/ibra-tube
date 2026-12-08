@@ -446,7 +446,8 @@ class MainActivity : Activity() {
     /** A link shared from another app (YouTube "Share", the browser…) or opened from the test tools. */
     private fun handle(intent: Intent?) {
         if (intent == null) return
-        if (intent.getBooleanExtra("radioDemo", false)) { radio.demo = true; radio.paint() }
+        if (intent.getBooleanExtra("radioDemo", false)) { radio.demo = true; radio.section(false) }
+        if (intent.getBooleanExtra("radioOnline", false)) radio.section(true)
         intent.getStringExtra("folder")?.let { f ->
             val page = if (intent.getStringExtra("tab") == "audio") audio else videos
             page.openFolder(java.io.File(f), intent.getIntExtra("play", -1))

@@ -50,4 +50,34 @@ object Prefs {
     var radioFreq: Int
         get() = p.getInt("radioFreq", 8750)
         set(v) = p.edit().putInt("radioFreq", v).apply()
+    // ---------- radio: names, hidden stations, area ----------
+    private fun radioMap(key: String): MutableMap<Int, String> = try {
+        val o = org.json.JSONObject(p.getString(key, "{}") ?: "{}")
+        o.keys().asSequence().associate { it.toInt() to o.getString(it) }.toMutableMap()
+    } catch (_: Throwable) { mutableMapOf() }
+    private fun saveRadioMap(key: String, m: Map<Int, String>) =
+        p.edit().putString(key, org.json.JSONObject(m.mapKeys { it.key.toString() }).toString()).apply()
+
+    /** Names the user wrote. */
+    fun radioName(f: Int): String? = radioMap("radioNames")[f] ?: radioMap("radioOnline")[f]
+    fun setRadioName(f: Int, name: String?) {
+        val m = radioMap("radioNames"); if (name.isNullOrBlank()) m.remove(f) else m[f] = name.trim(); saveRadioMap("radioNames", m)
+    }
+    /** Names found online for the chosen city (the user's names win). */
+    fun setOnlineNames(m: Map<Int, String>) = saveRadioMap("radioOnline", m)
+    val onlineNames: Map<Int, String> get() = radioMap("radioOnline")
+
+    /** Stations the user deleted from the lists. */
+    var radioHidden: Set<Int>
+        get() = (p.getString("radioHidden", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.toSet()
+        set(v) = p.edit().putString("radioHidden", v.joinToString(",")).apply()
+
+    /** Favourite internet stations: JSON array of {n, u, p, i}. */
+    var onlineFavs: String
+        get() = p.getString("onlineFavs", "[]") ?: "[]"
+        set(v) = p.edit().putString("onlineFavs", v).apply()
+
+    var radioCity: String
+        get() = p.getString("radioCity", "Baghdad") ?: "Baghdad"
+        set(v) = p.edit().putString("radioCity", v).apply()
 }

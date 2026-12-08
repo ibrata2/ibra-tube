@@ -22,8 +22,14 @@ import android.widget.TextView
  * old page that opens the car's radio app. */
 class RadioPage(private val a: Activity) {
     private val launcher by lazy { RadioLauncher(a) }
+    private val online by lazy { OnlineRadio(a) }
+    private val outer = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     private val root = FrameLayout(a)
-    val view: View get() = root
+    private val onlineBox = FrameLayout(a)
+    val view: View get() = outer
+    private var onlineMode = false
+    private lateinit var segFm: TextView
+    private lateinit var segNet: TextView
     private var full: View? = null
     var demo = false   // screenshots on the emulator (no car service there)
 
@@ -35,6 +41,8 @@ class RadioPage(private val a: Activity) {
 
     private lateinit var freqText: TextView
     private lateinit var stateText: TextView
+    private lateinit var nameText: TextView
+    private lateinit var nameBtn: TextView
     private lateinit var dial: SeekBar
     private lateinit var powerBtn: TextView
     private val powerBg by lazy { round(red, 20) }
@@ -62,42 +70,67 @@ class RadioPage(private val a: Activity) {
     }
 
     init {
+        // the two sections: the antenna radio and the internet stations
+        val seg = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0) }
+        segFm = btn("📻  " + L.t("راديو FM (الاريل)", "FM radio (antenna)"), 18f, red) { section(false) }
+        segNet = btn("🌐  " + L.t("إذاعات أونلاين (عراقية وعربية)", "Online stations (Iraqi & Arab)"), 18f, card) { section(true) }
+        seg.addView(segFm, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
+        seg.addView(segNet, LinearLayout.LayoutParams(0, dp(52), 1.25f))
+        outer.addView(seg, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        outer.addView(root, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        outer.addView(onlineBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        onlineBox.visibility = View.GONE
         NxCar.listen(onCar)
         NxCar.connect(a)
         paint()
     }
 
+    /** Switch between the FM radio and the online stations (warns that the internet is needed). */
+    fun section(net: Boolean) {
+        if (net && onlineBox.childCount == 0) onlineBox.addView(online.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        val entering = net && !onlineMode
+        onlineMode = net
+        root.visibility = if (net) View.GONE else View.VISIBLE
+        onlineBox.visibility = if (net) View.VISIBLE else View.GONE
+        (segFm.background as GradientDrawable).setColor(if (!net) red else card)
+        (segNet.background as GradientDrawable).setColor(if (net) red else card)
+        if (entering) online.opened()
+        if (!net) paint()
+    }
+
     private val useFull: Boolean get() = demo || NxCar.installed(a)
 
     private fun build(): View {
-        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(16), dp(10), dp(16), dp(12)) }
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(16), dp(8), dp(16), dp(10)) }
 
         // ---- left: the frequency, the dial and the big buttons ----
         val left = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            background = round(card, 22, line); setPadding(dp(16), dp(10), dp(16), dp(14))
+            background = round(card, 22, line); setPadding(dp(16), dp(4), dp(16), dp(10))
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         val top = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
-        freqText = text("98.10", 64f, ink, true).apply { typeface = Typeface.create("sans-serif-light", Typeface.BOLD) }
+        freqText = text("98.10", 54f, ink, true).apply { typeface = Typeface.create("sans-serif-light", Typeface.BOLD) }
         top.addView(freqText)
-        top.addView(text("  MHz  FM", 20f, red, true).apply { setPadding(0, 0, 0, dp(14)) })
+        top.addView(text("  MHz  FM", 20f, red, true).apply { setPadding(0, 0, 0, dp(12)) })
         left.addView(top)
-        stateText = text("", 16f, muted).apply { gravity = Gravity.CENTER }
+        nameText = text("", 21f, ink, true).apply { gravity = Gravity.CENTER; maxLines = 1; textDirection = View.TEXT_DIRECTION_FIRST_STRONG }
+        left.addView(nameText, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        stateText = text("", 15f, muted).apply { gravity = Gravity.CENTER }
         left.addView(stateText)
 
         dial = SeekBar(a).apply {
             max = (10800 - 8750) / 10
             progressTintList = android.content.res.ColorStateList.valueOf(red)
             thumbTintList = android.content.res.ColorStateList.valueOf(red)
-            setPadding(dp(26), dp(16), dp(26), dp(16))
+            setPadding(dp(26), dp(10), dp(26), dp(10))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar, p: Int, user: Boolean) { if (user) freqText.text = fmText(8750 + p * 10) }
                 override fun onStartTrackingTouch(s: SeekBar) { dragging = true }
                 override fun onStopTrackingTouch(s: SeekBar) { dragging = false; tune(8750 + s.progress * 10) }
             })
         }
-        left.addView(dial, LinearLayout.LayoutParams(MATCH_PARENT, dp(64)))
+        left.addView(dial, LinearLayout.LayoutParams(MATCH_PARENT, dp(50)))
         val scale = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(26), 0, dp(26), dp(6)) }
         listOf("87.5", "92", "96", "100", "104", "108").forEachIndexed { i, s ->
             scale.addView(text(s, 13f, muted).apply { gravity = if (i == 0) Gravity.START else if (i == 5) Gravity.END else Gravity.CENTER }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -105,7 +138,7 @@ class RadioPage(private val a: Activity) {
         left.addView(scale, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         val keys = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun key(v: View, w: Int) = keys.addView(v, LinearLayout.LayoutParams(dp(w), dp(84)).apply { marginStart = dp(5); marginEnd = dp(5) })
+        fun key(v: View, w: Int) = keys.addView(v, LinearLayout.LayoutParams(dp(w), dp(72)).apply { marginStart = dp(5); marginEnd = dp(5) })
         key(btn("", 24f, Color.parseColor("#2C2C33")) { seek(false) }.also { SkipIcon.on(it, false) }, 92)
         key(btn("−", 40f, Color.parseColor("#2C2C33")) { step(false) }, 84)
         powerBtn = btn("", 38f, red) { power() }
@@ -113,23 +146,26 @@ class RadioPage(private val a: Activity) {
         key(powerBtn, 104)
         key(btn("+", 40f, Color.parseColor("#2C2C33")) { step(true) }, 84)
         key(btn("", 24f, Color.parseColor("#2C2C33")) { seek(true) }.also { SkipIcon.on(it, true) }, 92)
-        left.addView(keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
+        left.addView(keys, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) })
 
         val more = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        favBtn = btn("♡  " + L.t("مفضلة", "Favourite"), 19f, Color.parseColor("#2C2C33")) { toggleFav() }
-        scanBtn = btn("🔍  " + L.t("بحث كل المحطات", "Search all stations"), 19f, Color.parseColor("#2C2C33")) { scan() }
-        more.addView(favBtn, LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginEnd = dp(8) })
-        more.addView(scanBtn, LinearLayout.LayoutParams(0, dp(70), 1.4f))
-        left.addView(more, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        favBtn = btn("♡  " + L.t("مفضلة", "Favourite"), 18f, Color.parseColor("#2C2C33")) { toggleFav() }
+        nameBtn = btn("✎  " + L.t("الاسم", "Name"), 18f, Color.parseColor("#2C2C33")) { rename(freq()) }
+        scanBtn = btn("🔍  " + L.t("بحث كل المحطات", "Search all stations"), 18f, Color.parseColor("#2C2C33")) { scan() }
+        more.addView(favBtn, LinearLayout.LayoutParams(0, dp(60), 1f).apply { marginEnd = dp(8) })
+        more.addView(nameBtn, LinearLayout.LayoutParams(0, dp(60), 0.85f).apply { marginEnd = dp(8) })
+        more.addView(scanBtn, LinearLayout.LayoutParams(0, dp(60), 1.45f))
+        left.addView(more, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
         row.addView(left, LinearLayout.LayoutParams(0, MATCH_PARENT, 1.35f))
 
         // ---- right: favourites / stations found ----
         val right = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, 0, 0) }
         val tabs = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-        tabFav = btn("♥  " + L.t("المفضلة", "Favourites"), 18f, red) { showFav = true; paint() }
-        tabFound = btn("📻  " + L.t("المحطات", "Stations"), 18f, card) { showFav = false; paint() }
-        tabs.addView(tabFav, LinearLayout.LayoutParams(0, dp(62), 1f).apply { marginEnd = dp(8) })
-        tabs.addView(tabFound, LinearLayout.LayoutParams(0, dp(62), 1f))
+        tabFav = btn("♥  " + L.t("المفضلة", "Favourites"), 17f, red) { showFav = true; paint() }
+        tabFound = btn("📻  " + L.t("المحطات", "Stations"), 17f, card) { showFav = false; paint() }
+        tabs.addView(tabFav, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(6) })
+        tabs.addView(tabFound, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(6) })
+        tabs.addView(btn("🌐", 24f, Color.parseColor("#2C2C33")) { online() }, LinearLayout.LayoutParams(dp(56), dp(56)))
         right.addView(tabs)
         grid = GridLayout(a).apply { columnCount = 2 }
         right.addView(ScrollView(a).apply { addView(grid); setPadding(0, dp(10), 0, 0) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -150,9 +186,87 @@ class RadioPage(private val a: Activity) {
         NxCar.Radio.favorite(f, f !in NxCar.Radio.favorites)
     }
 
+    private fun dialog() = android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+    private fun toast(s: String) = android.widget.Toast.makeText(a, s, android.widget.Toast.LENGTH_LONG).show()
+
+    /** Write a name for a station. */
+    private fun rename(f: Int) {
+        val e = android.widget.EditText(a).apply {
+            setText(Prefs.radioName(f) ?: ""); textSize = 22f; setSingleLine(); selectAll()
+            hint = L.t("اسم الإذاعة", "Station name")
+        }
+        val box = FrameLayout(a).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) }
+        dialog().setTitle(fmText(f) + " FM").setView(box)
+            .setPositiveButton(L.t("حفظ", "Save")) { _, _ -> Prefs.setRadioName(f, e.text.toString()); paint() }
+            .setNeutralButton(L.t("مسح الاسم", "Clear")) { _, _ -> Prefs.setRadioName(f, null); paint() }
+            .setNegativeButton(L.t("إلغاء", "Cancel"), null).show()
+        e.requestFocus()
+    }
+
+    /** Long press on a station: name, favourite, delete. */
+    private fun menu(f: Int) {
+        val fav = f in favs()
+        val hidden = Prefs.radioHidden
+        val items = mutableListOf<Pair<String, () -> Unit>>(
+            ("✎  " + L.t("كتابة اسم", "Write a name")) to { rename(f) },
+            (if (fav) "♡  " + L.t("شيلها من المفضلة", "Remove from favourites") else "♥  " + L.t("أضفها للمفضلة", "Add to favourites")) to {
+                if (demo) { if (fav) demoFav.remove(f) else demoFav.add(0, f); paint() } else NxCar.Radio.favorite(f, !fav)
+            },
+            ("🗑  " + L.t("حذف المحطة (ما تطلع بالقوائم)", "Delete the station (hide it)")) to {
+                Prefs.radioHidden = hidden + f
+                if (fav) { if (demo) demoFav.remove(f) else NxCar.Radio.favorite(f, false) }
+                paint()
+            },
+        )
+        if (hidden.isNotEmpty()) items += ("↺  " + L.t("إرجاع المحطات المحذوفة", "Bring back deleted stations") + " (${hidden.size})") to { Prefs.radioHidden = emptySet(); paint() }
+        dialog().setTitle(fmText(f) + " FM" + (Prefs.radioName(f)?.let { "  ·  $it" } ?: ""))
+            .setItems(items.map { it.first }.toTypedArray()) { _, w -> items[w].second() }.show()
+    }
+
+    /** Look up the stations of the user's city online: names + frequencies, save them as favourites. */
+    private fun online() {
+        val keys = RadioNames.cities.keys.toList()
+        val names = keys.map { (if (L.ar) RadioNames.cities[it] else it) ?: it }.toTypedArray()
+        dialog().setTitle(L.t("🌐 إذاعات منطقتك — اختر المدينة", "🌐 Stations of your area — choose the city"))
+            .setSingleChoiceItems(names, keys.indexOf(Prefs.radioCity).coerceAtLeast(0)) { d, w ->
+                d.dismiss(); Prefs.radioCity = keys[w]; lookUp(keys[w], names[w])
+            }.show()
+    }
+
+    private fun lookUp(city: String, title: String) {
+        val msg = text(L.t("جاري البحث بالإنترنت عن إذاعات ", "Searching online for the stations of ") + title + "…", 20f, ink).apply { setPadding(dp(24), dp(24), dp(24), dp(24)) }
+        val wait = dialog().setView(msg).setCancelable(true).show()
+        Thread {
+            val list = try { RadioNames.city("iq", city) { done, total -> a.runOnUiThread { msg.text = L.t("جاري البحث… ", "Searching… ") + "$done / $total" } } } catch (_: Throwable) { emptyList() }
+            a.runOnUiThread {
+                try { wait.dismiss() } catch (_: Throwable) { }
+                if (list.isEmpty()) { toast(L.t("ما لكيت إذاعات لهالمدينة — تأكد من الإنترنت أو جرّب مدينة ثانية", "No stations found — check the internet or try another city")); return@runOnUiThread }
+                Prefs.setOnlineNames(Prefs.onlineNames + list.associate { it.freq to it.name })
+                showFound(title, list)
+                paint()
+            }
+        }.start()
+    }
+
+    private fun showFound(title: String, list: List<RadioNames.Station>) {
+        val rows = list.map { fmText(it.freq) + "   " + it.name }.toTypedArray()
+        val pick = BooleanArray(list.size) { list[it].freq !in Prefs.radioHidden }
+        dialog().setTitle(L.t("إذاعات ", "Stations of ") + title + " (${list.size})")
+            .setMultiChoiceItems(rows, pick) { _, w, on -> pick[w] = on }
+            .setPositiveButton(L.t("♥ حفظ المختارة بالمفضلة", "♥ Save the chosen ones")) { _, _ ->
+                val chosen = list.filterIndexed { i, _ -> pick[i] }.map { it.freq }
+                if (demo) { demoFav = (chosen + demoFav).distinct().toMutableList() }
+                else chosen.sortedDescending().forEach { NxCar.Radio.favorite(it, true) }   // each one goes first: end up in order
+                showFav = true; paint()
+                toast(L.t("انحفظت ", "Saved ") + chosen.size + L.t(" إذاعة بالمفضلة", " stations to favourites"))
+            }
+            .setNeutralButton(L.t("الأسماء بس", "Names only")) { _, _ -> paint() }
+            .setNegativeButton(L.t("إلغاء", "Cancel"), null).show()
+    }
+
     private fun freq() = if (demo) demoFreq else NxCar.Radio.freq
     private fun favs() = if (demo) demoFav else NxCar.Radio.favorites
-    private fun found() = if (demo) demoFound else NxCar.Radio.found
+    private fun found() = if (demo) demoFound.filter { it !in Prefs.radioHidden } else NxCar.Radio.found
 
     // ---------- drawing ----------
 
@@ -176,6 +290,8 @@ class RadioPage(private val a: Activity) {
         powerBg.setColor(if (on) red else Color.parseColor("#2C2C33"))
         val isFav = f in favs()
         favBtn.text = (if (isFav) "♥  " else "♡  ") + L.t("مفضلة", "Favourite")
+        nameText.text = Prefs.radioName(f) ?: ""
+        nameText.visibility = if (nameText.text.isEmpty()) View.GONE else View.VISIBLE
         (favBtn.background as GradientDrawable).setColor(if (isFav) red else Color.parseColor("#2C2C33"))
         scanBtn.text = if (searching) "■  " + L.t("إيقاف البحث", "Stop searching") else "🔍  " + L.t("بحث كل المحطات", "Search all stations")
         (tabFav.background as GradientDrawable).setColor(if (showFav) red else card)
@@ -194,8 +310,16 @@ class RadioPage(private val a: Activity) {
         val w = (grid.width.takeIf { it > 0 } ?: dp(380)) / 2 - dp(8)
         for (st in list) {
             val now = st == f
-            val chip = btn(fmText(st), 26f, if (now) red else card) { tune(st) }.apply {
-                if (showFav) setOnLongClickListener { if (demo) { demoFav.remove(st); paint() } else NxCar.Radio.favorite(st, false); true }
+            val nm = Prefs.radioName(st)
+            val label = android.text.SpannableString(fmText(st) + if (nm != null) "\n" + nm else "")
+            if (nm != null) {
+                val at = fmText(st).length + 1
+                label.setSpan(android.text.style.RelativeSizeSpan(0.6f), at, label.length, 0)
+                label.setSpan(android.text.style.StyleSpan(Typeface.NORMAL), at, label.length, 0)
+            }
+            val chip = btn("", 24f, if (now) red else card) { tune(st) }.apply {
+                text = label; maxLines = 2; setLineSpacing(0f, 0.9f)
+                setOnLongClickListener { menu(st); true }
             }
             grid.addView(chip, GridLayout.LayoutParams().apply { width = w; height = dp(72); setMargins(dp(4), dp(4), dp(4), dp(4)) })
         }
