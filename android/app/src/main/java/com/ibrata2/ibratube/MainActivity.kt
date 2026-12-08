@@ -369,11 +369,12 @@ class MainActivity : Activity() {
             lateinit var d: AlertDialog
             val got: (Int) -> Unit = { code -> runOnUiThread {
                 set(code); v.text = Wheel.keyName(code)
-                toast(L.t("تم الحفظ: ", "Saved: ") + Wheel.keyName(code)); try { d.dismiss() } catch (_: Throwable) { } } }
+                toast(L.t("تم الحفظ: ", "Saved: ") + Wheel.keyName(code) + " — " + Wheel.lastSource); try { d.dismiss() } catch (_: Throwable) { } } }
             Wheel.learning = got
+            Music.claimButtons(this)
             d = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(msg)
                 .setNegativeButton(L.t("إلغاء", "Cancel")) { _, _ -> }
-                .setOnDismissListener { Wheel.learning = null }
+                .setOnDismissListener { Wheel.learning = null; Music.releaseButtons() }
                 .setOnKeyListener { _, code, e -> if (e.action == KeyEvent.ACTION_DOWN && code != KeyEvent.KEYCODE_BACK) Wheel.learning?.let { Wheel.learning = null; it(code) }; code != KeyEvent.KEYCODE_BACK }
                 .show()
         }

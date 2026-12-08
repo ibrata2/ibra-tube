@@ -146,6 +146,23 @@ object Music {
         }
     }
 
+    /** While a steering-wheel button is being learned: be the screen's active media app, so it sends us the buttons. */
+    fun claimButtons(ctx: Context) {
+        app = app ?: ctx.applicationContext
+        val c = app!!
+        takeFocus()
+        val s = ensureSession(c)
+        s.isActive = true
+        s.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+            .setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+        Wheel.claimButtons(c)
+    }
+
+    /** Learning finished: back to the real state. */
+    fun releaseButtons() { updateSession(); if (mp == null) session?.isActive = false }
+
     private fun takeFocus(): Boolean {
         val c = app ?: return true
         val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -168,10 +185,10 @@ object Music {
         session?.let { return it }
         val s = MediaSession(c, "IBRA TUBE")
         s.setCallback(object : MediaSession.Callback() {
-            override fun onPlay() = play()
-            override fun onPause() = pause()
-            override fun onSkipToNext() = next()
-            override fun onSkipToPrevious() = prev()
+            override fun onPlay() { if (!Wheel.fromSession(Wheel.TOGGLE, "session play")) play() }
+            override fun onPause() { if (!Wheel.fromSession(Wheel.TOGGLE, "session pause")) pause() }
+            override fun onSkipToNext() { if (!Wheel.fromSession(Wheel.NEXT, "session next")) next() }
+            override fun onSkipToPrevious() { if (!Wheel.fromSession(Wheel.PREV, "session previous")) prev() }
             override fun onSeekTo(pos: Long) = seek(pos)
             override fun onStop() = stop()
             // the steering wheel: learned buttons, swapped buttons, 10-second jumps
