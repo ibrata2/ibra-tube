@@ -1,0 +1,80 @@
+12-12 09:20:35.707   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:35.765   448  4100 D GoldfishVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-12 09:20:35.766   448   812 E OMXNodeInstance: getConfig(0xeb7808d0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-12 09:20:35.863  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:35.863  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:35.967  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:35.970  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:36.016  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:36.016  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:36.037  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:36.037  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:40.204  2360  2639 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:20:40.208  3750  3750 W pool-2-thread-2: type=1400 audit(0.0:128): avc: denied { read } for name="sdcard" dev="tmpfs" ino=635 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_sdcard_file:s0 tclass=lnk_file permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:40.208  3750  3750 W pool-2-thread-2: type=1400 audit(0.0:129): avc: denied { getattr } for path="/mnt/pass_through" dev="tmpfs" ino=619 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_pass_through_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:40.208  3750  3750 W pool-2-thread-2: type=1400 audit(0.0:130): avc: denied { getattr } for path="/mnt/media_rw" dev="tmpfs" ino=614 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_media_rw_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:40.208  3750  3750 W pool-2-thread-2: type=1400 audit(0.0:131): avc: denied { getattr } for path="/mnt/product" dev="tmpfs" ino=89 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_product_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:40.208  3750  3750 W pool-2-thread-2: type=1400 audit(0.0:132): avc: denied { getattr } for path="/mnt/vendor" dev="tmpfs" ino=88 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_vendor_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:40.453  2360  2360 D NotificationService: 0|com.ibrata2.ibratube|2|null|10130: granting content://settings/system/notification_sound
+12-12 09:20:40.453  2360  2360 D NotificationService: 0|com.ibrata2.ibratube|2|null|10130: granting content://settings/system/notification_sound
+12-12 09:20:40.456  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:40.456  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:45.234  2360  3702 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:20:45.244  3750  3750 W pool-3-thread-1: type=1400 audit(0.0:138): avc: denied { read } for name="sdcard" dev="tmpfs" ino=635 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_sdcard_file:s0 tclass=lnk_file permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:45.244  3750  3750 W pool-3-thread-1: type=1400 audit(0.0:139): avc: denied { getattr } for path="/mnt/pass_through" dev="tmpfs" ino=619 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_pass_through_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:45.244  3750  3750 W pool-3-thread-1: type=1400 audit(0.0:140): avc: denied { getattr } for path="/mnt/media_rw" dev="tmpfs" ino=614 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_media_rw_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:45.244  3750  3750 W pool-3-thread-1: type=1400 audit(0.0:141): avc: denied { getattr } for path="/mnt/product" dev="tmpfs" ino=89 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_product_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:45.244  3750  3750 W pool-3-thread-1: type=1400 audit(0.0:142): avc: denied { getattr } for path="/mnt/vendor" dev="tmpfs" ino=88 scontext=u:r:untrusted_app:s0:c130,c256,c512,c768 tcontext=u:object_r:mnt_vendor_file:s0 tclass=dir permissive=0 app=com.ibrata2.ibratube
+12-12 09:20:45.331  3750  4136 I OMXClient: IOmx service obtained
+12-12 09:20:45.331   448   448 I OMXMaster: makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+12-12 09:20:45.331   448   448 I GoldfishOMXPlugin: makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+12-12 09:20:45.331   448   448 I GoldfishOMXPlugin: Using goldfish codec for 'avcdec'
+12-12 09:20:45.333  3750  4135 I MediaCodec: [OMX.android.goldfish.h264.decoder] setting surface generation to 3840005
+12-12 09:20:45.333   448   448 W OMXNodeInstance: [0xeb7808d0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+12-12 09:20:45.333  3750  4136 E ACodec  : [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-12 09:20:45.333   448   448 E OMXNodeInstance: getParameter(0xeb7808d0:android.goldfish.h264.decoder, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+12-12 09:20:45.333   448   448 W OMXNodeInstance: [0xeb7808d0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+12-12 09:20:45.333   448   448 D GoldfishVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-12 09:20:45.333   448   448 E OMXNodeInstance: getConfig(0xeb7808d0:android.goldfish.h264.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: UnsupportedIndex(0x8000101a)
+12-12 09:20:45.333   448   448 E OMXNodeInstance: getConfig(0xeb7808d0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-12 09:20:45.334   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:45.336   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:45.346   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:45.349   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:45.350   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:45.351   301   335 W android.hardware.graphics.allocator@3.0-service: gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+12-12 09:20:45.401   448  4137 D GoldfishVideoDecoderOMXComponent: Color Aspects preference: 1 
+12-12 09:20:45.407   448   448 E OMXNodeInstance: getConfig(0xeb7808d0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+12-12 09:20:45.447  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:45.447  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:45.470  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:45.470  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:45.499  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:45.499  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:45.611  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:45.611  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:49.363  2360  3076 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:20:49.605  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:49.605  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:52.671  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:52.671  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:55.777  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:55.777  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:20:56.589  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:56.589  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:56.604  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:56.604  2520  2520 D InterruptionStateProvider: No alerting: filtered notification: 0|com.ibrata2.ibratube|3|null|10130
+12-12 09:20:55.562  2360  3076 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:21:11.267  2360  2593 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:21:11.522  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:11.522  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:26.610  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:26.610  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:26.387  2360  2593 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:21:48.550  2360  2375 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.ibrata2.ibratube/.MainActivity (has extras)} from uid 0
+12-12 09:21:48.761  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:48.762  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:51.858  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:51.858  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:55.940  2520  2520 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.ibrata2.ibratube|2|null|10130
+12-12 09:21:55.941  2520  2520 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.ibrata2.ibratube|2|null|10130

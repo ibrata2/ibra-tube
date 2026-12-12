@@ -1,0 +1,142 @@
+++ adb shell getprop ro.build.version.sdk
+++ tr -d '\r'
++ API=30
++ adb root
+restarting adbd as root
++ sleep 3
++ '[' 30 -ge 23 ']'
++ adb shell 'setprop persist.sys.locale ar-IQ; stop; start'
++ sleep 20
++ adb wait-for-device
+++ seq 60
++ for i in $(seq 60)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' 1 = 1 ']'
++ break
++ sleep 10
++ adb shell wm density 160
++ adb shell settings put system user_rotation 1
+++ adb shell 'echo $EXTERNAL_STORAGE'
+++ tr -d '\r'
++ SD=/sdcard
++ '[' -z /sdcard ']'
++ echo 'storage: /sdcard'
+storage: /sdcard
++ adb shell mkdir -p /sdcard/Movies/Trips /sdcard/Music/Songs
++ adb push 'media/Trip 2.mp4' 'media/رحلة البصرة.mp4' /sdcard/Movies/Trips/
+media/Trip 2.mp4: 1 file pushed, 0 skipped. 145.9 MB/s (10112 bytes in 0.000s)
+media/رحلة البصرة.mp4: 1 file pushed, 0 skipped. 4.1 MB/s (399003 bytes in 0.093s)
+2 files pushed, 0 skipped. 3.9 MB/s (409115 bytes in 0.101s)
++ adb push 'media/Song 2.mp3' 'media/اغنية 1.mp3' /sdcard/Music/Songs/
+media/Song 2.mp3: 1 file pushed, 0 skipped. 331.3 MB/s (240552 bytes in 0.001s)
+media/اغنية 1.mp3: 1 file pushed, 0 skipped. 245.1 MB/s (240552 bytes in 0.001s)
+2 files pushed, 0 skipped. 10.2 MB/s (481104 bytes in 0.045s)
++ adb shell 'for f in /sdcard/Movies/Trips/* /sdcard/Music/Songs/*; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; done'
++ sleep 5
++ '[' 30 -ge 23 ']'
++ adb install -g apk/test-x86_64.apk
+Performing Streamed Install
+Success
++ adb shell appops set com.ibrata2.ibratube MANAGE_EXTERNAL_STORAGE allow
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
++ sleep 12
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /sdcard/Movies/Trips
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 5
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 5
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio --es folder /sdcard/Music/Songs --ei play 0
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 6
++ adb exec-out screencap -p
++ adb shell input keyevent KEYCODE_MEDIA_NEXT
++ sleep 3
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos --es folder /sdcard/Movies/Trips --ei play 0
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 8
++ adb exec-out screencap -p
++ adb shell input tap 300 330
++ sleep 3
++ adb exec-out screencap -p
++ adb shell input keyevent KEYCODE_BACK
++ sleep 3
++ adb exec-out screencap -p
++ adb shell input keyevent KEYCODE_MEDIA_NEXT
++ sleep 4
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab audio
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 5
++ adb shell dumpsys media_session
++ grep -iE 'state=|ibratube'
++ head -5
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab videos
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 4
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 3
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioDemo true
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 3
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab radio --ez radioOnline true
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 3
++ adb exec-out screencap -p
++ adb shell input keyevent KEYCODE_BACK
++ sleep 12
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 15
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab youtube --es yt 'https://m.youtube.com/watch?v=aqz-KE-bpKQ'
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 22
++ adb exec-out screencap -p
++ adb logcat -d -s IBRAYT:I
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab files
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 3
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab downloader
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 4
++ adb exec-out screencap -p
++ adb shell am start -n com.ibrata2.ibratube/.MainActivity --es tab settings
+Starting: Intent { cmp=com.ibrata2.ibratube/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 3
++ adb exec-out screencap -p
++ adb shell input swipe 512 520 512 140 400
++ sleep 2
++ adb exec-out screencap -p
++ adb logcat -d -s AndroidRuntime:E
++ adb logcat -d
++ grep -iE 'ibratube|MediaPlayer|VideoView|OMX'
++ tail -80
++ adb shell getprop ro.build.version.release
++ exit 0

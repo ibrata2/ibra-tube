@@ -1,0 +1,5 @@
+    state=null
+  Last MediaButtonReceiver: MBR {pi=PendingIntent{887f324: PendingIntentRecord{fcfae8d com.ibrata2.ibratube broadcastIntent}}, type=1}
+  Media button session is com.ibrata2.ibratube/IBRA TUBE (userId=0)
+    IBRA TUBE com.ibrata2.ibratube/IBRA TUBE (userId=0)
+      package=com.ibrata2.ibratube
