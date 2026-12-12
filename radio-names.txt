@@ -1,0 +1,16 @@
+== Baghdad: 12 station pages: [dengikurdsat, sumerfm, bbcarabic, alrasheedradio, hawadijlah, albilad, oneiraq, hits1, nawa, tzgospelswahili, m, ashur]
+  89.90  ڕادیۆ نەوا
+  91.50  Al Rasheed Radio
+  95.70  Radio One Iraq
+  96.00  BBC Arabic
+== Basra: 7 station pages: [alrasheed916, hawaalnas, almirbad, albilad, m, ashur, sumerfm]
+  91.50  Al Rasheed Radio
+== Erbil: 14 station pages: [babylonfm, shafaq, m, hawlermusic, alsalam, mix, starkurdish, kurdistan24, newliferadio, starnews, leboulevard, albilad, ashur, sumerfm]
+  91.10  Ava fm
+  93.70  Radio Quran Karem
+  94.30  Radio Al-Salam
+  97.10  New Life Radio
+  99.30  Babylon FM
+  104.30  Mix fm
+  105.50  M Radio 105.5 FM
+== Najaf: 5 station pages: [alseraj, albilad, m, ashur, sumerfm]
