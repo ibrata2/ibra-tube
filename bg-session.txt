@@ -1,0 +1,5 @@
+  state=null
+  state=PlaybackState {state=0, position=0, buffered position=0, speed=0.0, updated=0, actions=567, custom actions=[], active item id=-1, error=null}
+IBRA TUBE com.ibrata2.ibratube/IBRA TUBE
+  package=com.ibrata2.ibratube
+  mediaButtonReceiver=PendingIntent{221b5e1a: PendingIntentRecord{3e6f2d4b com.ibrata2.ibratube broadcastIntent}}
