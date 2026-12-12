@@ -189,6 +189,8 @@ object NxCar {
                 Music.pause(); Video.pause()
                 int("RadioModule.powerOn", "value", 1)
                 active(SRC_RADIO, ST_PLAY)
+                // keeps the app alive while the radio plays (so it can come back when the car starts)
+                app?.let { try { AudioService.start(it) } catch (_: Throwable) { } }
             } else {
                 int("RadioModule.powerOn", "value", 0)
                 active(SRC_RADIO, ST_STOP)

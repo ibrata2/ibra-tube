@@ -42,6 +42,7 @@ import kotlin.concurrent.thread
 /** IBRA TUBE for the car screen. Pages along the top: Videos and Audio (files on the device, a flash drive, a card or
  * a disk), YouTube (browse, watch, download), the downloader (paste or share a link), my files and settings. */
 class MainActivity : Activity() {
+    companion object { @Volatile var visible = false }
     private val bg = Color.parseColor("#0E0E11")
     private val card = Color.parseColor("#1A1A1F")
     private val line = Color.parseColor("#2C2C33")
@@ -235,6 +236,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        visible = false
         Downloads.unwatch(refresh)
         // started while the app is still on screen (Android does not allow it later); stopped again if nothing plays
         if (Prefs.backgroundPlay && youtube.web.url != null) try { PlaybackService.start(this) } catch (_: Throwable) { }
@@ -397,6 +399,11 @@ class MainActivity : Activity() {
         }
         section(L.t("تشغيل السيارة", "The car"))
         toggle(L.t("كمّل التشغيل بعد إطفاء السيارة وتشغيلها (من نفس المكان)", "Continue after the car is turned off and on (from the same place)"), { Prefs.resumeOn }) { Prefs.resumeOn = it }
+        // Android 10+ lets an app come back to the screen by itself only with "display over other apps"
+        item(L.t("يرجع التطبيق قدامك بعد تشغيل السيارة (بدل راديو الشاشة)", "Come back on screen after the car starts (instead of the screen's radio)"),
+            { if (Resume.canComeBack(this)) L.t("مسموح", "Allowed") else L.t("اضغط للسماح", "Tap to allow") }) { v ->
+            Resume.askComeBack(this); v.postDelayed({ v.text = if (Resume.canComeBack(this)) L.t("مسموح", "Allowed") else L.t("اضغط للسماح", "Tap to allow") }, 4000)
+        }
 
         section(L.t("للمطوّر", "Developer"))
         item(L.t("تصدير ملفات الشاشة (للراديو والدركسون)", "Export the screen's files (radio and steering wheel)"), { "ZIP" }) { v ->
@@ -449,6 +456,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        visible = true
         Downloads.watch(refresh)
         render()
         // back from the settings (permission to read the files): look again

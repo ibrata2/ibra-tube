@@ -15,6 +15,33 @@ object Resume {
     @Volatile private var holding = false     // the car is off: what we pause now must still count as "was playing"
     private var accOffPlaying = ""
     private var restored = false
+    private var accOn = true
+    private var visibleAtOff = false
+    private var lastAccAt = 0L
+
+    /** Android 10+: coming back to the screen by itself needs "display over other apps". */
+    fun canComeBack(c: Context) = android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c)
+    fun askComeBack(c: Context) {
+        if (canComeBack(c)) return
+        try {
+            c.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Throwable) { }
+    }
+
+    private fun tabFor(w: String) = when (w) { "video" -> "videos"; "music" -> if (Music.current?.uri?.scheme?.startsWith("http") == true) "radio" else "audio"; "radio" -> "radio"; else -> "" }
+
+    /** The screen opens its own radio (or the home) when the car starts: put IBRA TUBE back in front, on the same page. */
+    private fun front(tab: String, tries: Int = 0) {
+        val c = app ?: return
+        if (MainActivity.visible || tries > 3) return
+        try {
+            val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            if (tab.isNotEmpty()) i.putExtra("tab", tab)
+            c.startActivity(i)
+        } catch (_: Throwable) { }
+        // the screen's radio app may open after us: look again
+        main.postDelayed({ front(tab, tries + 1) }, 3500)
+    }
 
     private fun what(): String = when {
         Video.current != null && (Video.playing || Wheel.video != null) && !Music.playing -> "video"
@@ -30,6 +57,11 @@ object Resume {
 
     fun init(c: Context) {
         app = c.applicationContext
+        try {
+            app!!.registerReceiver(object : BroadcastReceiver() {
+                override fun onReceive(x: Context, i: Intent) { if (i.action == Intent.ACTION_SCREEN_ON) screenOn() }
+            }, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+        } catch (_: Throwable) { }
         main.postDelayed(saver, 5000)
         // a fresh start of the app (the screen was turned on, or restarted): go on from where it stopped
         main.postDelayed({ restore() }, 3500)
@@ -50,7 +82,11 @@ object Resume {
 
     /** The car's key (ACC) from the Yunovo screen. */
     fun acc(on: Boolean) {
+        lastAccAt = System.currentTimeMillis()
+        if (on == accOn) return
+        accOn = on
         if (!on) {
+            visibleAtOff = MainActivity.visible
             save()
             accOffPlaying = try { if (JSONObject(Prefs.resumeState).optBoolean("playing")) JSONObject(Prefs.resumeState).optString("what") else "" } catch (_: Throwable) { "" }
             holding = true
@@ -58,15 +94,28 @@ object Resume {
         } else {
             holding = false
             val w = accOffPlaying; accOffPlaying = ""
-            if (!Prefs.resumeOn || w.isEmpty()) return
-            main.postDelayed({
-                when (w) {
-                    "video" -> Video.play()
-                    "music" -> Music.play()
-                    "radio" -> NxCar.Radio.tune(NxCar.Radio.freq)
-                }
-            }, 2500)
+            if (!Prefs.resumeOn) return
+            if (w.isNotEmpty()) main.postDelayed({ play(w) }, 2500)
+            // the radio: tell the chip again a little later (the screen's own radio app starts too)
+            if (w == "radio") main.postDelayed({ if (!NxCar.Radio.on || NxCar.mySource != NxCar.SRC_RADIO) play(w) }, 7000)
+            if (w.isNotEmpty() || visibleAtOff) main.postDelayed({ front(tabFor(w)) }, 3000)
         }
+    }
+
+    private fun play(w: String) = when (w) {
+        "video" -> Video.play()
+        "music" -> Music.play()
+        "radio" -> NxCar.Radio.tune(NxCar.Radio.freq)
+        else -> Unit
+    }
+
+    /** Fallback for screens that don't tell the key: the screen came on again. */
+    fun screenOn() {
+        if (System.currentTimeMillis() - lastAccAt < 60_000) return   // the car service already told us
+        if (!Prefs.resumeOn) return
+        val w = try { JSONObject(Prefs.resumeState).let { if (it.optBoolean("playing")) it.optString("what") else "" } } catch (_: Throwable) { "" }
+        if (w == "radio" && !NxCar.Radio.on) main.postDelayed({ play(w) }, 2500)
+        if (w.isNotEmpty()) main.postDelayed({ front(tabFor(w)) }, 3000)
     }
 
     /** After the screen started again: play the saved list from the saved file and second. */
@@ -86,6 +135,7 @@ object Resume {
                 "music" -> { val l = Prefs.itemsFrom(o.getJSONArray("items")); if (l.isNotEmpty()) Music.start(c, l, o.optInt("index"), o.optLong("pos")) }
                 "radio" -> { NxCar.connect(c); main.postDelayed({ NxCar.Radio.tune(o.optInt("freq", Prefs.radioFreq)) }, 2500) }
             }
+            main.postDelayed({ front(tabFor(o.optString("what"))) }, 3000)
         } catch (_: Throwable) { }
     }
 }
